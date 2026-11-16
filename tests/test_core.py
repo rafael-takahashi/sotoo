@@ -105,6 +105,13 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(cfg.site_mode, "list")
         self.assertEqual(cfg.prompt_timeout, 300.0)
 
+    def test_blank_new_tab_does_not_prompt_by_default(self):
+        # Opening a blank tab is fine; only going to a website should prompt (user, 2026-11-16).
+        from sotoo.config import Config
+
+        self.assertFalse(Config().prompt_new_tab)
+        self.assertFalse(Config().to_public()["prompt_new_tab"])
+
     def test_missing_file(self):
         from pathlib import Path
 

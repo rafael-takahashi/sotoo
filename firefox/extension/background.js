@@ -18,7 +18,7 @@ const tabUrls = new Map(); // tabId -> URL of the page the tab is currently on
 const blocked = new Map(); // tabId -> site whose load we cancelled (its error page isn't "being on" it)
 
 let config = {
-  prompt_new_tab: true,
+  prompt_new_tab: false,
   site_mode: "list",
   distracting_sites: [],
   ignored_sites: L.DEFAULT_IGNORED,

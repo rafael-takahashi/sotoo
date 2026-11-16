@@ -1,7 +1,7 @@
 # sotoo
 
 Local-first intentionality prompt for the user's Arch Linux + Hyprland desktop. When an
-app is launched from Rofi or Firefox opens a new tab or enters a website, a small GTK
+app is launched from Rofi or a Firefox tab enters a website, a small GTK
 prompt asks "What are you going to do?" (intention + optional time budget). It adds
 friction against autopilot use; it is **not a blocker**: no gamification, scores,
 analytics or task management unless the user asks (from the original brief).
@@ -85,8 +85,9 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   daemon start.
 - Launching a browser from Rofi covers its first new tab (no double prompt;
   `broker.BROWSER_TARGETS`, 15 s).
-- Firefox (user's choice, 2026-11-16): Ctrl+T new tabs prompt; with `site_mode = "all"`
-  (the user's setting) **entering any http(s) site prompts**, whether typed or opened
+- Firefox (user's choice, 2026-11-16): a blank Ctrl+T tab does **not** prompt
+  (`prompt_new_tab = false`, the default); with `site_mode = "all"` (the user's
+  setting) **entering any http(s) site prompts**, whether typed or opened
   from a link. Staying on a site (in-site links, reloads) never prompts. Local files and
   localhost never prompt. `ignored_sites` exempts sites; `"list"` mode only prompts for
   `distracting_sites`. An answer allows that site in that tab for the budget (default 30

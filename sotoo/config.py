@@ -18,7 +18,7 @@ class Config:
     exempt_targets: list[str] = field(default_factory=list)
 
     # Firefox
-    prompt_new_tab: bool = True
+    prompt_new_tab: bool = False  # blank tabs are fine; prompt when a site is requested
     # "list": prompt when entering distracting_sites; "all": when entering any http(s)
     # site except ignored_sites (localhost etc. are always ignored; files never prompt).
     site_mode: str = "list"

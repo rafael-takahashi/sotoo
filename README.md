@@ -10,13 +10,13 @@ no scores, streaks or reports, and it always lets you through if something break
 
 ```
 SUPER+R → firefox  ┐                                  ┌─ continue → launches / loads
-Ctrl+T             ├─→  What are you going to do?  ───┤
+                   ├─→  What are you going to do?  ───┤
 a new website      ┘    [intention] [budget: 20m]     └─ cancel   → nothing opens
 ```
 
 - **Rofi**: every app you launch from Rofi asks first. Esc means it doesn't launch.
-- **Firefox**: new tabs ask, and so does entering a website, either any website or only
-  a list of distracting ones. Moving around inside a site or reloading never asks
+- **Firefox**: entering a website asks, either any website or only a list of
+  distracting ones. A blank new tab doesn't ask; going somewhere from it does. Moving around inside a site or reloading never asks
   again.
 - **Time budget**: say `20m` and you get one quiet notification when it's up. Nothing
   gets closed.
@@ -121,7 +121,7 @@ sotoo ask TARGET          # prompt from a script; exits 1 on cancel
 ```
 11-16 19:44  proceed  rofi:firefox         read the pg docs [20m]
 11-16 20:32  cancel   firefox:youtube.com  (user)
-11-16 20:36  proceed  firefox:new tab      (skipped)
+11-16 20:36  proceed  firefox:claude.ai    (skipped)
 ```
 
 ## Configuration
@@ -135,7 +135,7 @@ Firefox extension picks up changes within 5 minutes.
 exempt = ["ghostty"]                # Rofi launches that never prompt
 
 [firefox]
-prompt_new_tab = true
+prompt_new_tab = false              # true: also ask on a blank Ctrl+T tab
 site_mode = "all"                   # "all": entering any website; "list": only distracting_sites
 distracting_sites = ["youtube.com", "reddit.com"]
 ignored_sites = ["github.com"]      # never prompt ("all" mode); localhost is always ignored

@@ -10,8 +10,8 @@ timeout_seconds = 300
 exempt = []  # e.g. ["ghostty", "pavucontrol"]
 
 [firefox]
-# Prompt when you open a new tab (Ctrl+T / new window).
-prompt_new_tab = true
+# Also prompt on a blank new tab (Ctrl+T), before any site is requested.
+prompt_new_tab = false
 # When does entering a site prompt?
 #   "list": only the distracting_sites below (subdomains included)
 #   "all":  every http(s) site, except ignored_sites. Local files and localhost never prompt.
