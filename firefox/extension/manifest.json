@@ -1,0 +1,28 @@
+{
+  "manifest_version": 2,
+  "name": "sotoo",
+  "version": "0.1.0",
+  "description": "Asks what you're opening a tab or a distracting site for. Talks only to the local sotoo daemon.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "sotoo@local",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "tabs",
+    "webRequest",
+    "webRequestBlocking",
+    "webNavigation",
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "scripts": ["logic.js", "background.js"],
+    "persistent": true
+  }
+}
