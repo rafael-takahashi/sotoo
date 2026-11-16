@@ -1,0 +1,40 @@
+name: ci
+
+# Pushes to main and pull requests, each once (a PR branch would otherwise
+# trigger both push and pull_request)
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call: # reusable by a future release workflow
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Stdlib only: the tests use fakes for the GTK prompt, so no PyGObject needed.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Test
+        run: python -m unittest discover -s tests -t . -v
+
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Test
+        run: node --test firefox/test/*.test.js
+
+      # Same validator AMO runs when signing; warnings fail too, so signing won't surprise us.
+      - name: Lint
+        working-directory: firefox/extension
+        run: npx --yes web-ext@10.8.0 lint --source-dir . --warnings-as-errors

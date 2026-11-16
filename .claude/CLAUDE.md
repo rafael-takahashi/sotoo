@@ -44,6 +44,9 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
 - Python: `python3 -m unittest discover -s tests -t .` (stdlib unittest; no pytest installed).
 - Extension logic: `node --test firefox/test/*.test.js` (Node 22 needs file paths, not a dir).
 - Extension lint (same checks AMO runs at signing): `cd firefox/extension && npx --yes web-ext@10.8.0 lint --source-dir .`
+- CI (`.github/workflows/ci.yml`) runs all three on pushes to main and PRs; web-ext lint
+  runs with `--warnings-as-errors`. Tests must not need GTK/PyGObject or a display (CI
+  has plain Python 3.14 only).
 - Tests use fakes (`tests/helpers.py`: `FakePrompter`, `FakeClock`) and temp sockets.
   Never touch the user's real socket (`$XDG_RUNTIME_DIR/sotoo.sock`), DB or config.
 - Live checks: run a separate daemon with `SOTOO_SOCKET=$XDG_RUNTIME_DIR/sotoo-smoke.sock`,
