@@ -1,0 +1,133 @@
+# sotoo
+
+Local-first intentionality prompt for the user's Arch Linux + Hyprland desktop. When an
+app is launched from Rofi or Firefox opens a new tab or enters a website, a small GTK
+prompt asks "What are you going to do?" (intention + optional time budget). It adds
+friction against autopilot use; it is **not a blocker**: no gamification, scores,
+analytics or task management unless the user asks (from the original brief).
+
+Architecture: one daemon process (`sotoo daemon`): GTK4 main loop on the main thread
+(the prompt stays loaded so it opens instantly), asyncio on a worker thread (Unix-socket
+IPC, budget reminders, future screen-share detectors). Integrations are thin clients:
+Rofi → `sotoo launch -- <cmd>` (`launcher.py`) → socket; Firefox extension → native
+messaging host `bin/sotoo-nmhost` (`nmhost.py`) → socket. `GateState` (`state.py`) is
+the single source of truth for "prompt or bypass" (disabled / screen sharing / paused);
+`Broker` (`broker.py`) decides each request, removes duplicate prompts (same key joins the open
+prompt), queues the rest (one prompt on screen at a time) and records to SQLite
+(`store.py`).
+
+## Status (2026-11-16)
+- Done: daemon + IPC + prompt + store + CLI (step 1), Rofi integration (step 2), Firefox
+  extension + native host (step 3, tested by the user with a temporary add-on).
+- Not done yet, by the user's choice: **screen-share detection** (step 4) and systemd
+  service + install script (step 5). `daemon.py` already imports
+  `sotoo.screenshare.build_detectors` if it exists (ImportError → logs a warning), and
+  `GateState.set_sharing(source, active, ttl)` takes per-source sharing state with an
+  expiry. The user still runs the daemon by hand (`sotoo daemon &`).
+- Extension not signed yet: plan is unlisted AMO signing via `firefox/sign.sh` (the
+  user's choice; release Firefox won't keep unsigned extensions).
+
+## Development rules
+
+### TDD
+1. **Red**: write a failing test for the next small behavior first; confirm it fails for
+   the right reason (an assertion, not a typo or import error).
+2. **Green**: minimum code to pass. No speculative features.
+3. **Refactor** with all tests green; run the full suite after.
+- Never weaken, skip or delete a test to make it pass. If a test is wrong, say so and fix
+  it as its own step.
+- **Every bug fix comes with a regression test** that reproduces it first, marked
+  `# Regression: <what went wrong>`. If it can only be reproduced live (GTK on screen,
+  real Firefox, real screen share), verify by hand and say so in the commit message.
+
+### Tests
+- Python: `python3 -m unittest discover -s tests -t .` (stdlib unittest; no pytest installed).
+- Extension logic: `node --test firefox/test/*.test.js` (Node 22 needs file paths, not a dir).
+- Extension lint (same checks AMO runs at signing): `cd firefox/extension && npx --yes web-ext@10.8.0 lint --source-dir .`
+- Tests use fakes (`tests/helpers.py`: `FakePrompter`, `FakeClock`) and temp sockets.
+  Never touch the user's real socket (`$XDG_RUNTIME_DIR/sotoo.sock`), DB or config.
+- Live checks: run a separate daemon with `SOTOO_SOCKET=$XDG_RUNTIME_DIR/sotoo-smoke.sock`,
+  `SOTOO_DATA=<scratch dir>`, `SOTOO_CONFIG=<scratch toml>`. Unix socket paths max out at
+  108 bytes, so the scratchpad is too long for the socket. Stop it by PID: `pkill -f
+  "sotoo daemon"` matches the calling shell too.
+- Screenshots for visual checks: `grim -g "X,Y WxH"` (logical coords, monitor scale 1.2).
+  They capture the user's screen: delete them right after looking.
+
+### Code
+- Python 3.14, **system `/usr/bin/python3`, no venv and no pip dependencies**: GTK
+  (PyGObject, gtk4, gtk4-layer-shell) comes from pacman. Stdlib only otherwise
+  (sqlite3, tomllib, asyncio, unittest).
+- Package in `sotoo/`, entry points `bin/sotoo` and `bin/sotoo-nmhost` (add the repo to
+  `sys.path`; `~/.local/bin/sotoo` is a symlink to `bin/sotoo`). Keep `cli.py` handlers
+  thin glue.
+- Paths come from `paths.py` and honor `SOTOO_SOCKET` / `SOTOO_DATA` / `SOTOO_CONFIG`.
+- Wire protocol (`protocol.py`): one JSON line request and one JSON line response per
+  connection. Ops: ping, status, intent, pause, resume, enable, disable, sharing, config.
+- Threads: anything touching GTK goes through `GLib.idle_add`; results come back with
+  `loop.call_soon_threadsafe`. The SQLite store is shared across threads (lock +
+  `check_same_thread=False`).
+- Extension: decision logic lives in `firefox/extension/logic.js` (pure, node-testable);
+  `background.js` only wires browser APIs.
+
+### Behavior rules (user decisions)
+- **Fail open everywhere.** Daemon missing, hung, crashed mid-prompt, or prompt UI broken
+  → the app launches or the page loads. Never hold the user's apps hostage.
+- Unanswered prompt → cancel after `prompt_timeout` (default 300 s).
+- Prompt UI (`prompt_gtk.py`): layer-shell overlay, **centered** (user preferred it over
+  Rofi's top position, 2026-11-16), Rofi's width (35%), styled after the user's
+  Rofi/Waybar themes (`rgba(0,0,0,.64)`, `#e8eaed`, 7px radius, JetBrainsMono Nerd Font
+  Propo). Enter continues (intention required), Ctrl+Enter skips, Esc cancels. GTK
+  error bell is off (the user hated the beep). User CSS overrides:
+  `~/.config/sotoo/style.css`. Never show past intentions in the prompt.
+- Time budget = **one desktop notification** when it runs out (notify-send → mako),
+  nothing closed or blocked (user's choice, 2026-11-16). Reminders due during screen
+  sharing are held until sharing ends; unexpired ones are re-armed from the DB on
+  daemon start.
+- Launching a browser from Rofi covers its first new tab (no double prompt;
+  `broker.BROWSER_TARGETS`, 15 s).
+- Firefox (user's choice, 2026-11-16): Ctrl+T new tabs prompt; with `site_mode = "all"`
+  (the user's setting) **entering any http(s) site prompts**, whether typed or opened
+  from a link. Staying on a site (in-site links, reloads) never prompts. Local files and
+  localhost never prompt. `ignored_sites` exempts sites; `"list"` mode only prompts for
+  `distracting_sites`. An answer allows that site in that tab for the budget (default 30
+  min). The first site after a new-tab answer is covered by it.
+
+### Privacy
+- Everything stays local: no network calls except the user running `firefox/sign.sh`.
+- The extension sends only hostnames (or "new tab") to the daemon, never URLs. No content
+  scripts and no pages websites can reach (`web_accessible_resources`).
+- The native host forces `source = "firefox"` and only allows ping/status/config/intent:
+  the extension can't pause or disable sotoo.
+- DB dir 0700 / file 0600, socket 0600.
+
+### Domain notes (verified 2026-11-16)
+- Rofi 2.0 drun launches through `-run-command` (`{cmd}`), or `-run-shell-command`
+  (`{terminal} -e {cmd}`) for `Terminal=true` apps. Quoted args survive, `%U` is
+  stripped, and the desktop entry's `Path=` sets the cwd. Both flags also apply to Rofi's
+  RUN mode.
+- Hyprland 0.57 uses the **Lua config** (`~/.config/hypr/hyprland.lua`), managed by
+  **chezmoi**: edit `~/.local/share/chezmoi/dot_config/hypr/hyprland.lua`, the user runs
+  `chezmoi apply`. The SUPER+R bind uses the `menu` variable, which falls back to plain Rofi
+  if `sotoo` isn't on PATH. `hl.dsp.exec_cmd` runs through `/bin/sh` with
+  `~/.local/bin` on PATH. `hyprctl dispatch` takes Lua: `hyprctl dispatch
+  'hl.dsp.exec_cmd([[...]])'`.
+- Firefox 159 release (profiles in `~/.mozilla`). Native host manifest:
+  `~/.mozilla/native-messaging-hosts/sotoo.json` (+ `~/.config/mozilla/...`), written by
+  `sotoo firefox-host install`. Extension id `sotoo@local`, MV2 (blocking `webRequest`),
+  `strict_min_version` 142 (needed for `data_collection_permissions`).
+- `tabs.onUpdated` reports a link-opened tab's **target** URL before its request is made.
+  Track the page a tab is on with `webNavigation.onCommitted` instead. After a cancel,
+  Firefox's "blocked" page keeps the blocked URL, so it must not count as being on that
+  site.
+- Ctrl+T tabs are `about:newtab`/`about:home`; link-opened tabs start as `about:blank`.
+- Screen sharing (for step 4): Hyprland's event socket (`.socket2.sock`) emits
+  `screencast>>1,monitor` / `screencast>>0` for **every** screencopy client, including a
+  one-shot `grim`, so it needs a minimum duration. xdph creates `xdph-streaming-*`
+  PipeWire nodes for portal casts. How xdph's events behave during a real share is
+  still untested; test it with the user.
+
+### Git
+- Only commit when the user asks. Keep commits small.
+- Conventional Commits: `<type>(<optional scope>): <description>` (`feat`, `fix`,
+  `test`, `refactor`, `docs`, `chore`, `build`), e.g. `feat(firefox): prompt when
+  entering any site`.
