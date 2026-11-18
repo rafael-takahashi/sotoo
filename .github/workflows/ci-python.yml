@@ -1,0 +1,34 @@
+name: ci-python
+
+# Runs only when something the Python suite covers changes. Pushes to main and pull
+# requests, each once (a PR branch would otherwise trigger both push and pull_request).
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "sotoo/**"
+      - "tests/**"
+      - "bin/**"
+      - "install.sh"
+      - "systemd/**"
+      - "config.example.toml"
+      - ".github/*.sh" # release scripts, tested in tests/test_release.py
+      - "firefox/extension/manifest.json" # extension id, checked against the native host
+      - ".github/workflows/ci-python.yml"
+  pull_request:
+    paths: *paths
+  workflow_call: # release.yml runs it in full before publishing
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Stdlib only: the tests use fakes for the GTK prompt, so no PyGObject needed.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Test
+        run: python -m unittest discover -s tests -t . -v
