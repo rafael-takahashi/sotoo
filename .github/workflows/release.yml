@@ -1,0 +1,65 @@
+name: release
+
+# Push a version tag (git tag v0.1.1 && git push origin v0.1.1) to sign the Firefox
+# extension on AMO (unlisted) and publish a GitHub release with the signed .xpi and
+# notes from the commits (.github/release-notes.sh).
+#
+# Needs repo secrets AMO_JWT_ISSUER and AMO_JWT_SECRET
+# (https://addons.mozilla.org/developers/addon/api/key/).
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # history and tags, for the release notes
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      # AMO never signs the same version twice, and the daemon and extension ship together.
+      - name: Check the tag matches both versions
+        run: |
+          ext=$(node -p 'require("./firefox/extension/manifest.json").version')
+          pkg=$(sed -nE 's/^__version__ = "(.*)"$/\1/p' sotoo/__init__.py)
+          for v in "$ext" "$pkg"; do
+            if [ "v$v" != "$GITHUB_REF_NAME" ]; then
+              echo "::error::tag $GITHUB_REF_NAME does not match manifest.json ($ext) and sotoo/__init__.py ($pkg)"
+              exit 1
+            fi
+          done
+          echo "VERSION=$ext" >> "$GITHUB_ENV"
+
+      - name: Sign the extension (unlisted)
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+            echo "::error::set the AMO_JWT_ISSUER and AMO_JWT_SECRET repo secrets"
+            exit 1
+          fi
+          ./firefox/sign.sh
+          xpi=$(ls firefox/web-ext-artifacts/*-"$VERSION".xpi)
+          cp "$xpi" "sotoo-$VERSION.xpi"
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Below 1.0 things may still change: mark it as a pre-release
+          prerelease=$([[ "$VERSION" == 0.* ]] && echo --prerelease || true)
+          .github/release-notes.sh "$GITHUB_REF_NAME" > notes.md
+          gh release create "$GITHUB_REF_NAME" "sotoo-$VERSION.xpi" \
+            --title "sotoo $VERSION" --notes-file notes.md $prerelease
