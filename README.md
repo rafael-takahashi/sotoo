@@ -163,9 +163,10 @@ Restyle the prompt with `~/.config/sotoo/style.css` (GTK CSS; classes `.sotoo-ca
 - **Daemon not running or broken:** the app launches or the page loads anyway. sotoo
   never blocks you because of its own failure.
 - **Paused or disabled:** `sotoo pause` / `sotoo disable`.
-- **Screen sharing:** `sotoo sharing on`. Automatic detection is planned (see below).
-  While sharing, prompts are skipped, an open prompt closes, and budget reminders are
-  held until you stop.
+- **Screen sharing:** detected automatically (see below), or say so yourself with
+  `sotoo sharing on`. While sharing, prompts are skipped, an open prompt closes, and
+  budget reminders are held until you stop. Prompts come back within about a second of
+  the share ending.
 - **Firefox:**
   - moving around inside a site or reloading it
   - going back to a site in the same tab within its allowance
@@ -200,6 +201,7 @@ sotoo CLI ───────────────────────�
 | `sotoo/launcher.py` | `sotoo launch` for Rofi |
 | `sotoo/nmhost.py` | Firefox native messaging host |
 | `sotoo/budget.py` | time-budget notifications |
+| `sotoo/screenshare.py` | screen-share detection (Hyprland events + PipeWire) |
 | `firefox/extension/` | the WebExtension (`logic.js` is the pure, tested part) |
 
 **Privacy.** Nothing leaves your machine:
@@ -210,8 +212,13 @@ sotoo CLI ───────────────────────�
 
 ## Limitations and roadmap
 
-- **Automatic screen-share detection** is planned: Hyprland's `screencast` events plus
-  PipeWire portal streams. Until then, use `sotoo sharing on|off`.
+- **Screen-share detection** watches two things: Hyprland's screencast events, which
+  fire for any app capturing the screen through the compositor, and the PipeWire stream
+  that portal shares create (browsers, Discord, OBS, Meet/Teams/Zoom in the browser).
+  It was tested with a Firefox screen share. Screenshots are ignored: a capture has to
+  last 1.5 seconds to count. It can't see XWayland apps that grab the screen through X11 (some native Zoom
+  builds), or sharing a camera instead of the screen. Use `sotoo sharing on|off` for
+  those.
 - Budget reminders don't know whether you closed the app early.
 - Rofi passes the command line, not the app's display name, so the prompt shows
   `firefox`, not "Firefox Web Browser".

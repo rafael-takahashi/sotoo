@@ -8,7 +8,7 @@ analytics or task management unless the user asks (from the original brief).
 
 Architecture: one daemon process (`sotoo daemon`): GTK4 main loop on the main thread
 (the prompt stays loaded so it opens instantly), asyncio on a worker thread (Unix-socket
-IPC, budget reminders, future screen-share detectors). Integrations are thin clients:
+IPC, budget reminders, screen-share detectors in `screenshare.py`). Integrations are thin clients:
 Rofi → `sotoo launch -- <cmd>` (`launcher.py`) → socket; Firefox extension → native
 messaging host `bin/sotoo-nmhost` (`nmhost.py`) → socket. `GateState` (`state.py`) is
 the single source of truth for "prompt or bypass" (disabled / screen sharing / paused);
@@ -21,10 +21,10 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   extension + native host (step 3, tested by the user with a temporary add-on), systemd
   user service + `install.sh` (step 5, 2026-11-18; installed and running on the user's
   machine).
-- Not done yet, by the user's choice: **screen-share detection** (step 4). `daemon.py` already imports
-  `sotoo.screenshare.build_detectors` if it exists (ImportError → logs a warning), and
-  `GateState.set_sharing(source, active, ttl)` takes per-source sharing state with an
-  expiry.
+- Screen-share detection (step 4, 2026-11-18): verified with a real Firefox share on
+  the user's machine (prompts off ~0.4 s after the share started, back <1 s after it
+  ended; a Rofi launch during the share bypassed). Sharing is the union of GateState
+  sources `hyprland`, `pipewire` and `manual` (`sotoo sharing on`).
 - Extension not signed yet: plan is unlisted AMO signing via `firefox/sign.sh` (the
   user's choice; release Firefox won't keep unsigned extensions).
 
@@ -131,11 +131,23 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   Firefox's "blocked" page keeps the blocked URL, so it must not count as being on that
   site.
 - Ctrl+T tabs are `about:newtab`/`about:home`; link-opened tabs start as `about:blank`.
-- Screen sharing (for step 4): Hyprland's event socket (`.socket2.sock`) emits
-  `screencast>>1,monitor` / `screencast>>0` for **every** screencopy client, including a
-  one-shot `grim`, so it needs a minimum duration. xdph creates `xdph-streaming-*`
-  PipeWire nodes for portal casts. How xdph's events behave during a real share is
-  still untested; test it with the user.
+- Screen sharing (probed 2026-11-18, Firefox WebRTC share via xdph 1.5):
+  - Hyprland's event socket (`.socket2.sock`) sends `screencast>>1,<monitor|window>`
+    once at start (30 ms after the portal's `Start`) and `screencast>>0` once at the
+    end (0.5 s after `Session.Close`), plus `screencastv2>>` duplicates with the output
+    name. It fires for **every** screencopy client, including a one-shot `grim`, so
+    it only counts after `screencast_min_seconds` (1.5). The event names no client,
+    so a missed `>>0` can't be recovered: the state expires after
+    `screencast_max_hours`, and a lost socket switches the source off.
+  - PipeWire: the portal cast is a `Video/Source` node with `node.name =
+    xdg-desktop-portal-hyprland` and `media.name = xdph-streaming-<n>` (plus the
+    consumer's `Stream/Input/Video` node). Polled with `pw-dump` every 2 s; it catches
+    shares that started before the daemon did. Portal casts only.
+  - D-Bus (`org.freedesktop.portal.ScreenCast` CreateSession/SelectSources/Start,
+    `Session.Close`) is visible to `dbus-monitor` but deliberately unused: it needs bus
+    eavesdropping and only covers portal casts, which PipeWire already does.
+  - Not detectable: XWayland apps grabbing through X11, camera-only calls. Window
+    shares (`screencast>>1,window`) are handled but weren't tested live.
 
 ### Git
 - Only commit when the user asks. Keep commits small.
