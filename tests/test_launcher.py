@@ -75,6 +75,19 @@ class LauncherTests(unittest.TestCase):
             "com.spotify.Client",
         )
 
+    def test_flatpak_app_with_double_dash_is_named_by_app_id(self):
+        # Regression: Sober's Flatpak entry ends in "org.vinegarhq.Sober -- @@u %u @@";
+        # "--" was taken as a terminal's "command follows", so the prompt said "@@u".
+        argv = [
+            "/usr/bin/flatpak", "run", "--branch=stable", "--arch=x86_64", "--command=sober",
+            "--file-forwarding", "org.vinegarhq.Sober", "--", "@@u", "@@",
+        ]  # as rofi passes it (%u stripped)
+        self.assertEqual(target_name(argv), "org.vinegarhq.Sober")
+
+    def test_flatpak_file_forwarding_placeholders_are_never_the_name(self):
+        argv = ["/usr/bin/flatpak", "run", "--file-forwarding", "com.usebottles.bottles", "@@u", "@@"]
+        self.assertEqual(target_name(argv), "com.usebottles.bottles")
+
 
 if __name__ == "__main__":
     unittest.main()

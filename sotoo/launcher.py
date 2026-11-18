@@ -20,13 +20,15 @@ _PASSTHROUGH = {"env", "sh", "bash", "exec", "nohup", "setsid", "gtk-launch", "f
 def target_name(argv: list[str]) -> str:
     """Best-effort short name of what is being opened, for the prompt and the log."""
     args = list(argv)
-    # "{terminal} -e {cmd}": name the command, not the terminal.
-    for flag in _TERMINAL_FLAGS:
-        if flag in args[1:]:
-            idx = args.index(flag, 1)
-            if idx + 1 < len(args):
-                args = args[idx + 1 :]
-                break
+    # "{terminal} -e {cmd}": name the command, not the terminal. Not for flatpak, whose
+    # "--" separates the app's own arguments ("org.app -- @@u %u @@").
+    if os.path.basename(args[0]) != "flatpak":
+        for flag in _TERMINAL_FLAGS:
+            if flag in args[1:]:
+                idx = args.index(flag, 1)
+                if idx + 1 < len(args):
+                    args = args[idx + 1 :]
+                    break
     # skip env assignments and trivial wrappers
     skip_next_run = False
     for arg in args:
@@ -34,8 +36,8 @@ def target_name(argv: list[str]) -> str:
             skip_next_run = False
             continue
         base = os.path.basename(arg)
-        if "=" in arg and not arg.startswith("/") or arg.startswith("-"):
-            continue
+        if "=" in arg and not arg.startswith("/") or arg.startswith(("-", "@@")):
+            continue  # env assignments, flags, flatpak file-forwarding placeholders
         if base in _PASSTHROUGH:
             skip_next_run = base == "flatpak"
             continue
