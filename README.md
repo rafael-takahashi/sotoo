@@ -1,5 +1,9 @@
 # sotoo
 
+[![ci-python](https://github.com/rafael-takahashi/sotoo/actions/workflows/ci-python.yml/badge.svg)](https://github.com/rafael-takahashi/sotoo/actions/workflows/ci-python.yml)
+[![ci-extension](https://github.com/rafael-takahashi/sotoo/actions/workflows/ci-extension.yml/badge.svg)](https://github.com/rafael-takahashi/sotoo/actions/workflows/ci-extension.yml)
+· [releases](https://github.com/rafael-takahashi/sotoo/releases)
+
 A small prompt that asks **"What are you going to do?"** before you open an app or a
 website, for Arch Linux + Hyprland, Rofi and Firefox.
 
@@ -43,7 +47,7 @@ asking twice for the same thing joins the open prompt, and anything else waits i
 - Arch Linux with Hyprland (layer-shell), Rofi 2.x, Firefox 142+
 - System Python 3 with GTK 4: `pacman -S python-gobject gtk4 gtk4-layer-shell`
 - `libnotify` (`notify-send`) and a notification daemon (mako, dunst, …) for budget reminders
-- Node.js only to sign the Firefox extension (`npx web-ext`)
+- Node.js only for development: extension tests, lint and signing it yourself (`npx web-ext`)
 
 There are no pip dependencies; sotoo runs on the system `python3`.
 
@@ -101,18 +105,37 @@ RUN mode.
 
 1. The native messaging host (which lets the extension talk to the daemon) is registered
    by `install.sh`. To do just that: `sotoo firefox-host install`.
-2. Load the extension:
-   - **To try it:** `about:debugging#/runtime/this-firefox` → *Load Temporary
-     Add-on…* → `firefox/extension/manifest.json`. It goes away when Firefox restarts.
-   - **To keep it:** release Firefox only installs signed extensions. Sign it as
-     *unlisted* (private; it never appears on addons.mozilla.org) with an
+2. Install the signed extension from
+   [Releases](https://github.com/rafael-takahashi/sotoo/releases): download
+   `sotoo-<version>.xpi` from the newest release that has one, then in Firefox go to
+   `about:addons` → ⚙ → *Install Add-on From File…*. Or from a terminal (the newest
+   release with an `.xpi`; releases that didn't change the extension have none):
+   ```sh
+   for t in $(gh release list -R rafael-takahashi/sotoo --json tagName --jq '.[].tagName'); do
+     gh release download "$t" -R rafael-takahashi/sotoo -p 'sotoo-*.xpi' -D ~/Downloads 2>/dev/null && break
+   done
+   firefox ~/Downloads/sotoo-*.xpi      # Firefox asks you to confirm
+   ```
+   Releases below 1.0 are pre-releases, which GitHub's "latest release" link and
+   `gh release download` without a tag skip, hence the loop.
+   It's signed by Mozilla as an *unlisted* extension: private, never listed on
+   addons.mozilla.org, but release Firefox keeps it across restarts.
+
+   For development instead:
+   - **Temporary:** `about:debugging#/runtime/this-firefox` → *Load Temporary Add-on…* →
+     `firefox/extension/manifest.json`. It goes away when Firefox restarts.
+   - **Sign it yourself** with an
      [AMO API key](https://addons.mozilla.org/developers/addon/api/key/):
-     ```sh
-     AMO_JWT_ISSUER=user:… AMO_JWT_SECRET=… firefox/sign.sh
-     ```
-     Then install the `.xpi` it saves in `firefox/web-ext-artifacts/` from about:addons → ⚙ →
-     *Install Add-on From File…*. Signing uploads the extension's code (not your data) to
-     Mozilla for an automated review. Bump `version` in the manifest before re-signing.
+     `AMO_JWT_ISSUER=user:… AMO_JWT_SECRET=… firefox/sign.sh`, then install the `.xpi` it
+     saves in `firefox/web-ext-artifacts/`. Signing uploads the extension's code (not your
+     data) to Mozilla for an automated review, and AMO never signs the same version twice.
+
+### Updating
+
+- **Daemon:** `git pull && ./install.sh` restarts the service on the new code.
+- **Firefox extension:** only releases whose notes have a *Firefox extension* section with
+  an `.xpi` change it. Install the new `.xpi` the same way; Firefox updates it in place.
+  Other releases say the extension is unchanged and link to the last one that has it.
 
 ## Usage
 
@@ -231,11 +254,34 @@ sotoo CLI ───────────────────────�
 git tag -a v0.2.0 -m "sotoo 0.2.0" && git push origin v0.2.0
 ```
 
-The `release` workflow runs all tests, then publishes a GitHub release with notes from the
-commit messages. If `firefox/extension/` changed since the previous tag, it also signs the
-extension on AMO (unlisted) and attaches `sotoo-<version>.xpi`. If the extension changed but
-its version wasn't bumped, the release fails before signing, because AMO never signs a
-version twice. It needs the `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repo secrets.
+The tag must match `sotoo/__init__.py`. The extension has its own version in
+`firefox/extension/manifest.json`; bump it only when the extension changes.
+
+A tag starts the `release` workflow, which runs three jobs:
+
+```
+python ─────┐   both test suites in full, in parallel
+extension ──┴─→ release   starts only if both pass (needs: [python, extension])
+```
+
+The `release` job then runs these steps in order, and any failure stops the rest:
+
+1. Check that the tag matches the package version.
+2. Decide whether `firefox/extension/` changed since the previous tag
+   (`.github/extension-status.sh`). If it changed but its version wasn't bumped, the
+   release fails here, because AMO never signs a version twice.
+3. If it changed: sign the extension on AMO (unlisted; takes a few minutes) and attach
+   `sotoo-<version>.xpi`.
+4. Publish the GitHub release, with notes built from the Conventional Commit subjects
+   since the previous tag. Versions below 1.0 are marked as pre-releases.
+
+Signing needs the `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repo secrets. A tagged commit
+shows 5 checks on GitHub when it was also pushed to `main`: the 2 normal CI runs from the
+push, plus the release's 3 jobs. The tests run again in the release on purpose, so nothing
+is published without tests passing in the same run.
+
+Normal pushes run only the suite whose files changed: `ci-python` for Python-side files,
+`ci-extension` for `firefox/**`. Docs-only changes run nothing.
 
 ## Development
 
