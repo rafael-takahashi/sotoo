@@ -16,14 +16,15 @@ the single source of truth for "prompt or bypass" (disabled / screen sharing / p
 prompt), queues the rest (one prompt on screen at a time) and records to SQLite
 (`store.py`).
 
-## Status (2026-11-16)
+## Status (2026-11-18)
 - Done: daemon + IPC + prompt + store + CLI (step 1), Rofi integration (step 2), Firefox
-  extension + native host (step 3, tested by the user with a temporary add-on).
-- Not done yet, by the user's choice: **screen-share detection** (step 4) and systemd
-  service + install script (step 5). `daemon.py` already imports
+  extension + native host (step 3, tested by the user with a temporary add-on), systemd
+  user service + `install.sh` (step 5, 2026-11-18; installed and running on the user's
+  machine).
+- Not done yet, by the user's choice: **screen-share detection** (step 4). `daemon.py` already imports
   `sotoo.screenshare.build_detectors` if it exists (ImportError → logs a warning), and
   `GateState.set_sharing(source, active, ttl)` takes per-source sharing state with an
-  expiry. The user still runs the daemon by hand (`sotoo daemon &`).
+  expiry.
 - Extension not signed yet: plan is unlisted AMO signing via `firefox/sign.sh` (the
   user's choice; release Firefox won't keep unsigned extensions).
 
@@ -47,6 +48,12 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
 - CI (`.github/workflows/ci.yml`) runs all three on pushes to main and PRs; web-ext lint
   runs with `--warnings-as-errors`. Tests must not need GTK/PyGObject or a display (CI
   has plain Python 3.14 only).
+- `install.sh` is tested against a throwaway `$HOME` with a fake `systemctl`
+  (`SYSTEMCTL` env var): never run it against the real session in tests.
+- The daemon runs as `sotoo.service` (systemd user unit symlinked from `systemd/`).
+  To pick up code changes: `systemctl --user restart sotoo` (or re-run `install.sh`).
+  Exit code 3 (`daemon.EXIT_ALREADY_RUNNING`) = socket already owned; the unit doesn't
+  restart on it.
 - Tests use fakes (`tests/helpers.py`: `FakePrompter`, `FakeClock`) and temp sockets.
   Never touch the user's real socket (`$XDG_RUNTIME_DIR/sotoo.sock`), DB or config.
 - Live checks: run a separate daemon with `SOTOO_SOCKET=$XDG_RUNTIME_DIR/sotoo-smoke.sock`,

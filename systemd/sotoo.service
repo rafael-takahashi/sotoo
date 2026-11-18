@@ -1,0 +1,18 @@
+[Unit]
+Description=sotoo intention prompt
+Documentation=https://github.com/rafael-takahashi/sotoo
+# Needs the compositor (WAYLAND_DISPLAY, HYPRLAND_INSTANCE_SIGNATURE); stops with it.
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/sotoo daemon
+Restart=on-failure
+RestartSec=2
+# 3 = another sotoo daemon already owns the socket: restarting won't help.
+RestartPreventExitStatus=3
+
+[Install]
+WantedBy=graphical-session.target

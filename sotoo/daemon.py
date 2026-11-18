@@ -20,6 +20,10 @@ log = logging.getLogger("sotoo")
 
 LAYER_SHELL_LIB = "/usr/lib/libgtk4-layer-shell.so"
 
+# Another daemon already owns the socket. systemd must not restart-loop on this
+# (RestartPreventExitStatus in systemd/sotoo.service).
+EXIT_ALREADY_RUNNING = 3
+
 
 def _ensure_layer_shell_preload() -> None:
     """gtk4-layer-shell must be loaded before libwayland; with Python that means LD_PRELOAD."""
@@ -130,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
         worker.start()
         worker.ready.wait(5)
         if worker.error:
-            holder["exit"] = 3 if isinstance(worker.error, AlreadyRunning) else 1
+            holder["exit"] = EXIT_ALREADY_RUNNING if isinstance(worker.error, AlreadyRunning) else 1
             app_.quit()
             return
         log.info("ready (layer-shell: %s)", "yes" if layer_shell_usable() else "no")

@@ -50,13 +50,25 @@ There are no pip dependencies; sotoo runs on the system `python3`.
 ## Install
 
 ```sh
-git clone <this repo> ~/dev/projects/sotoo
-ln -s ~/dev/projects/sotoo/bin/sotoo ~/.local/bin/sotoo
+git clone https://github.com/rafael-takahashi/sotoo ~/dev/projects/sotoo
+~/dev/projects/sotoo/install.sh
+```
 
-mkdir -p ~/.config/sotoo
-cp ~/dev/projects/sotoo/config.example.toml ~/.config/sotoo/config.toml
+The installer is safe to re-run; after a `git pull`, run it again to restart the daemon
+on the new code. It:
 
-sotoo daemon &          # a systemd user service is planned
+- links `~/.local/bin/sotoo` to the repo (it won't replace a file that isn't a symlink)
+- writes `~/.config/sotoo/config.toml` from `config.example.toml` if you don't have one
+- registers the Firefox native messaging host
+- enables the `sotoo.service` systemd user service, which starts with your graphical
+  session and restarts if it crashes (a daemon you started by hand is stopped first)
+
+It doesn't touch your Rofi or Hyprland config (see below). `./install.sh --uninstall`
+removes all of it except your config and log.
+
+```sh
+systemctl --user status sotoo      # or: sotoo status
+journalctl --user -u sotoo -f      # daemon logs
 ```
 
 ### Rofi
@@ -87,10 +99,8 @@ RUN mode.
 
 ### Firefox
 
-1. Register the native messaging host (lets the extension talk to the daemon):
-   ```sh
-   sotoo firefox-host install
-   ```
+1. The native messaging host (which lets the extension talk to the daemon) is registered
+   by `install.sh`. To do just that: `sotoo firefox-host install`.
 2. Load the extension:
    - **To try it:** `about:debugging#/runtime/this-firefox` → *Load Temporary
      Add-on…* → `firefox/extension/manifest.json`. It goes away when Firefox restarts.
@@ -202,8 +212,6 @@ sotoo CLI ───────────────────────�
 
 - **Automatic screen-share detection** is planned: Hyprland's `screencast` events plus
   PipeWire portal streams. Until then, use `sotoo sharing on|off`.
-- **systemd user service** and an install script are planned. For now, start `sotoo daemon`
-  yourself, e.g. with `hl.exec_cmd("sotoo daemon")` in your Hyprland config.
 - Budget reminders don't know whether you closed the app early.
 - Rofi passes the command line, not the app's display name, so the prompt shows
   `firefox`, not "Firefox Web Browser".
