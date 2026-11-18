@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "sotoo",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Asks what you're opening a tab or a distracting site for. Talks only to the local sotoo daemon.",
   "browser_specific_settings": {
     "gecko": {
