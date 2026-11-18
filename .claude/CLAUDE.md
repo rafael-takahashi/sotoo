@@ -112,7 +112,10 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   (`prompt_new_tab = false`, the default); with `site_mode = "all"` (the user's
   setting) **entering any http(s) site prompts**, whether typed or opened
   from a link. Staying on a site (in-site links, reloads) never prompts. Local files and
-  localhost never prompt. `ignored_sites` exempts sites; `"list"` mode only prompts for
+  localhost never prompt. Web search pages (`logic.js` `SEARCH_PAGES`, host + path)
+  never prompt, and neither does a site opened from one (same tab, or a new tab whose
+  opener is on a search page): "the whole search is already the intent" (user,
+  2026-11-18). Known gap: typing a URL in a tab that's on a search page also skips. `ignored_sites` exempts sites; `"list"` mode only prompts for
   `distracting_sites`. An answer allows that site **in that tab only** for the budget
   (default 30 min); the same site in another tab asks again (user's decision,
   2026-11-18, issue #1). Nothing blocks except cancelling a prompt. The first site after a new-tab answer is covered by it.

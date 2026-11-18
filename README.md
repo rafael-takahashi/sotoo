@@ -194,6 +194,8 @@ Restyle the prompt with `~/.config/sotoo/style.css` (GTK CSS; classes `.sotoo-ca
   - moving around inside a site or reloading it
   - going back to a site in the same tab within its allowance
   - local files and localhost
+  - web searches (Google, DuckDuckGo, Bing, Brave, Kagi, Startpage, Ecosia, Yahoo) and
+    the results you open from them, in the same tab or a new one: the search is the intent
   - the first new tab after you launched Firefox from Rofi (that prompt already
     covered it)
   - the first site after you answered a new-tab prompt (that answer covers it)

@@ -15,6 +15,7 @@ const debug = (...args) => console.debug("[sotoo]", ...args);
 const allowances = new L.Allowances();
 const inflight = new Map(); // `${tabId}|${site}` -> Promise<BlockingResponse>
 const tabUrls = new Map(); // tabId -> URL of the page the tab is currently on
+const openers = new Map(); // tabId -> id of the tab it was opened from
 const blocked = new Map(); // tabId -> site whose load we cancelled (its error page isn't "being on" it)
 
 let config = {
@@ -82,6 +83,7 @@ async function refreshConfig() {
 
 // ---- new tabs ------------------------------------------------------------------
 async function onTabCreated(tab) {
+  if (tab.openerTabId !== undefined) openers.set(tab.id, tab.openerTabId);
   if (!config.prompt_new_tab || !L.isUserNewTab(tab, startedAt, Date.now())) return;
   const reply = await ask("newtab", "new tab");
   const decision = L.decisionOf(reply);
@@ -101,6 +103,10 @@ async function onTabCreated(tab) {
 // ---- entering sites -----------------------------------------------------------------
 function onBeforeRequest(details) {
   if (details.tabId < 0) return undefined; // background/service-worker requests
+  if (L.isSearchPage(details.url)) {
+    debug("search", details.tabId);
+    return undefined;
+  }
   const site = L.siteOf(L.hostnameOf(details.url), config);
   if (!site) return undefined;
 
@@ -112,6 +118,13 @@ function onBeforeRequest(details) {
   }
 
   const now = Date.now();
+  const current = tabUrls.get(details.tabId);
+  if (L.isFromSearch(current, tabUrls.get(openers.get(details.tabId)))) {
+    debug("from search", details.tabId, site); // the search was the intent
+    allowances.grant(details.tabId, site, config.default_site_allowance, now);
+    return undefined;
+  }
+
   if (allowances.isAllowed(details.tabId, site, now)) {
     debug("allowed", details.tabId, site);
     return undefined;
@@ -153,6 +166,7 @@ browser.tabs.onCreated.addListener(onTabCreated);
 browser.tabs.onRemoved.addListener((tabId) => {
   allowances.clearTab(tabId);
   tabUrls.delete(tabId);
+  openers.delete(tabId);
   blocked.delete(tabId);
 });
 // Track the document a tab has actually loaded. (tabs.onUpdated is not usable here:

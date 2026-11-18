@@ -111,3 +111,41 @@ test("list mode only prompts for listed sites", () => {
   assert.strictEqual(L.siteOf("www.youtube.com", cfg), "youtube.com");
   assert.strictEqual(L.siteOf("github.com", cfg), null);
 });
+
+test("search result pages are recognised by host and path", () => {
+  const yes = [
+    "https://www.google.com/search?q=rust+traits",
+    "https://www.google.com.br/search?q=x",
+    "https://www.google.com/",
+    "https://duckduckgo.com/?q=x",
+    "https://html.duckduckgo.com/html/?q=x",
+    "https://www.bing.com/search?q=x",
+    "https://search.brave.com/search?q=x",
+    "https://kagi.com/search?q=x",
+    "https://www.startpage.com/sp/search",
+    "https://www.ecosia.org/search?q=x",
+    "https://search.yahoo.com/search?p=x",
+  ];
+  for (const u of yes) assert.ok(L.isSearchPage(u), u);
+  const no = [
+    "https://www.google.com/maps/place/x",
+    "https://mail.google.com/mail/u/0",
+    "https://www.youtube.com/results?search_query=x",
+    "https://notgoogle.com/search?q=x",
+    "https://www.bing.com/videos/x",
+    "about:newtab",
+    "file:///home/x/search",
+  ];
+  for (const u of no) assert.ok(!L.isSearchPage(u), u);
+});
+
+test("a result opened from a search is covered by the search", () => {
+  const search = "https://www.google.com/search?q=x";
+  assert.ok(L.isFromSearch(search, null)); // clicked in the same tab
+  assert.ok(L.isFromSearch("about:blank", search)); // middle-clicked into a new tab
+  assert.ok(L.isFromSearch(undefined, search)); // new tab, nothing committed yet
+  assert.ok(!L.isFromSearch("https://news.ycombinator.com/", search)); // tab moved on
+  assert.ok(!L.isFromSearch("https://news.ycombinator.com/", null));
+  assert.ok(!L.isFromSearch("about:blank", "https://news.ycombinator.com/"));
+  assert.ok(!L.isFromSearch(undefined, undefined));
+});

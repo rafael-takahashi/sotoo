@@ -74,6 +74,40 @@
     return matchSite(hostname, cfg.distracting_sites || []);
   }
 
+  // Web search pages. The search already states the intent: neither the search nor the
+  // result opened from it prompts (user's choice).
+  // [host, path] patterns; only checked locally, the URL never leaves the extension.
+  const SEARCH_PAGES = [
+    [/^(www\.)?google\.(com|[a-z]{2}|com?\.[a-z]{2})$/, /^\/(search|webhp)?$/],
+    [/(^|\.)duckduckgo\.com$/, /^/],
+    [/^(www\.)?bing\.com$/, /^\/(search)?$/],
+    [/^search\.brave\.com$/, /^/],
+    [/^kagi\.com$/, /^\/(search)?$/],
+    [/(^|\.)startpage\.com$/, /^/],
+    [/^(www\.)?ecosia\.org$/, /^\/(search)?$/],
+    [/^search\.yahoo\.com$/, /^/],
+  ];
+
+  function isSearchPage(url) {
+    let u;
+    try {
+      u = new URL(url);
+    } catch (_e) {
+      return false;
+    }
+    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+    const host = u.hostname.toLowerCase();
+    return SEARCH_PAGES.some(([h, path]) => h.test(host) && path.test(u.pathname));
+  }
+
+  // True when a navigation comes from a search page: the tab is on one (result clicked
+  // in place), or the tab is fresh and was opened from one (result opened in a new tab).
+  function isFromSearch(currentUrl, openerUrl) {
+    if (isSearchPage(currentUrl)) return true;
+    if (hostnameOf(currentUrl)) return false; // the tab has moved on to a site
+    return isSearchPage(openerUrl);
+  }
+
   // True when the tab is already on `site` (so this navigation stays within it).
   function isSameSiteStay(currentUrl, site, cfg) {
     if (!currentUrl) return false;
@@ -144,6 +178,8 @@
     siteOf,
     DEFAULT_IGNORED,
     isSameSiteStay,
+    isSearchPage,
+    isFromSearch,
     decisionOf,
     Allowances,
   };
