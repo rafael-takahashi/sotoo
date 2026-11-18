@@ -25,8 +25,12 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   the user's machine (prompts off ~0.4 s after the share started, back <1 s after it
   ended; a Rofi launch during the share bypassed). Sharing is the union of GateState
   sources `hyprland`, `pipewire` and `manual` (`sotoo sharing on`).
-- Extension not signed yet: plan is unlisted AMO signing via `firefox/sign.sh` (the
-  user's choice; release Firefox won't keep unsigned extensions).
+- Extension signed (unlisted on AMO, v0.1.0, 2026-11-18) and installed permanently in
+  the user's Firefox. `firefox/sign.sh` needs `AMO_JWT_ISSUER`/`AMO_JWT_SECRET` in the
+  environment (the user enters them with `read`; never ask for them in chat). AMO
+  won't sign a version twice: bump `version` in the manifest before re-signing. The
+  signed file is `web-ext-artifacts/<hash>-<version>.xpi`; `.amo-upload-uuid` is
+  web-ext's upload record (gitignored).
 
 ## Development rules
 

@@ -4,7 +4,7 @@
 #
 # Needs AMO API credentials: https://addons.mozilla.org/developers/addon/api/key/
 #   AMO_JWT_ISSUER=user:... AMO_JWT_SECRET=... ./firefox/sign.sh
-# Then install firefox/web-ext-artifacts/sotoo-<version>.xpi via about:addons
+# Then install the .xpi it saves in firefox/web-ext-artifacts/ via about:addons
 # (gear menu -> "Install Add-on From File...").
 #
 # Bump "version" in extension/manifest.json before re-signing a changed extension.

@@ -1,3 +1,4 @@
 web-ext-artifacts/
 __pycache__/
 *.pyc
+.amo-upload-uuid

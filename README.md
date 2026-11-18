@@ -110,7 +110,7 @@ RUN mode.
      ```sh
      AMO_JWT_ISSUER=user:… AMO_JWT_SECRET=… firefox/sign.sh
      ```
-     Then install `firefox/web-ext-artifacts/sotoo-*.xpi` from about:addons → ⚙ →
+     Then install the `.xpi` it saves in `firefox/web-ext-artifacts/` from about:addons → ⚙ →
      *Install Add-on From File…*. Signing uploads the extension's code (not your data) to
      Mozilla for an automated review. Bump `version` in the manifest before re-signing.
 
