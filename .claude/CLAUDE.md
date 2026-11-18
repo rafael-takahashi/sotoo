@@ -31,6 +31,12 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   won't sign a version twice: bump `version` in the manifest before re-signing. The
   signed file is `web-ext-artifacts/<hash>-<version>.xpi`; `.amo-upload-uuid` is
   web-ext's upload record (gitignored).
+- Releases (`release.yml`, on `v*` tags): both CI workflows in full, then the tag must
+  equal `sotoo/__init__.py`'s version. The extension has its **own** version
+  (`manifest.json`) and is signed + attached only if `firefox/extension/` changed since
+  the previous tag (`.github/extension-status.sh`; changed without a version bump fails).
+  Repo secrets `AMO_JWT_ISSUER`/`AMO_JWT_SECRET` are set. Pushing and tagging are the
+  user's to approve.
 
 ## Development rules
 
@@ -49,9 +55,12 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
 - Python: `python3 -m unittest discover -s tests -t .` (stdlib unittest; no pytest installed).
 - Extension logic: `node --test firefox/test/*.test.js` (Node 22 needs file paths, not a dir).
 - Extension lint (same checks AMO runs at signing): `cd firefox/extension && npx --yes web-ext@10.8.0 lint --source-dir .`
-- CI (`.github/workflows/ci.yml`) runs all three on pushes to main and PRs; web-ext lint
-  runs with `--warnings-as-errors`. Tests must not need GTK/PyGObject or a display (CI
-  has plain Python 3.14 only).
+- CI is split by path (user's choice, 2026-11-18): `ci-python.yml` runs the Python suite
+  only when Python-side files change (incl. `.github/*.sh` and the extension manifest,
+  which tests read); `ci-extension.yml` runs node tests + web-ext lint
+  (`--warnings-as-errors`) only when `firefox/**` changes. Docs-only pushes run nothing.
+  When adding files a suite depends on, add them to that workflow's `paths`. Tests must
+  not need GTK/PyGObject or a display (CI has plain Python 3.14 only).
 - `install.sh` is tested against a throwaway `$HOME` with a fake `systemctl`
   (`SYSTEMCTL` env var): never run it against the real session in tests.
 - The daemon runs as `sotoo.service` (systemd user unit symlinked from `systemd/`).

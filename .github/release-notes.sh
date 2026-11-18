@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Release notes for a tag, from the Conventional Commit subjects since the previous tag.
-# Usage: .github/release-notes.sh v0.2.0 > notes.md
+# Usage: .github/release-notes.sh v0.2.0 [extra.md] > notes.md
+# extra.md (optional) is inserted before the changelog link.
 set -euo pipefail
 
 tag=$1
+extra=${2:-}
 previous=$(git describe --tags --abbrev=0 "$tag^" 2>/dev/null || true)
 range=${previous:+$previous..}$tag
 
@@ -26,13 +28,10 @@ section Features feat
 section Fixes fix
 section Performance perf
 
-cat <<'EOF'
-## Install the Firefox extension
-
-Download the `.xpi` below, then in Firefox: `about:addons` → ⚙ → *Install Add-on From
-File…*. The daemon side updates with `git pull && ./install.sh`.
-
-EOF
+if [ -n "$extra" ]; then
+  cat "$extra"
+  echo
+fi
 
 repo=https://github.com/rafael-takahashi/sotoo
 if [ -n "$previous" ]; then

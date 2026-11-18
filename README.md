@@ -223,6 +223,20 @@ sotoo CLI ───────────────────────�
 - Rofi passes the command line, not the app's display name, so the prompt shows
   `firefox`, not "Firefox Web Browser".
 
+## Releasing
+
+```sh
+# bump __version__ in sotoo/__init__.py (and "version" in firefox/extension/manifest.json
+# if the extension changed), commit, then:
+git tag -a v0.2.0 -m "sotoo 0.2.0" && git push origin v0.2.0
+```
+
+The `release` workflow runs all tests, then publishes a GitHub release with notes from the
+commit messages. If `firefox/extension/` changed since the previous tag, it also signs the
+extension on AMO (unlisted) and attaches `sotoo-<version>.xpi`. If the extension changed but
+its version wasn't bumped, the release fails before signing, because AMO never signs a
+version twice. It needs the `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repo secrets.
+
 ## Development
 
 ```sh
