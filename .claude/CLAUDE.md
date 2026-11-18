@@ -113,8 +113,9 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   setting) **entering any http(s) site prompts**, whether typed or opened
   from a link. Staying on a site (in-site links, reloads) never prompts. Local files and
   localhost never prompt. `ignored_sites` exempts sites; `"list"` mode only prompts for
-  `distracting_sites`. An answer allows that site in that tab for the budget (default 30
-  min). The first site after a new-tab answer is covered by it.
+  `distracting_sites`. An answer allows that site **in that tab only** for the budget
+  (default 30 min); the same site in another tab asks again (user's decision,
+  2026-11-18, issue #1). Nothing blocks except cancelling a prompt. The first site after a new-tab answer is covered by it.
 
 ### Privacy
 - Everything stays local: no network calls except the user running `firefox/sign.sh`.
