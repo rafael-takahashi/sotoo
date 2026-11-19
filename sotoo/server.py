@@ -10,6 +10,7 @@ import socket
 from pathlib import Path
 
 from . import __version__
+from . import config as config_mod
 from .broker import Broker
 from .protocol import MAX_LINE, ProtocolError, decode, encode
 
@@ -106,6 +107,11 @@ class Server:
         elif op == "sharing":
             state.set_sharing("manual", bool(msg.get("active")))
         elif op == "config":
+            return {"ok": True, "config": self.broker.config.to_public()}
+        elif op == "reload":
+            # Prompt, launch and Firefox settings apply from the next request on;
+            # screen-share settings need a daemon restart.
+            self.broker.config = config_mod.load()
             return {"ok": True, "config": self.broker.config.to_public()}
         else:
             raise ProtocolError(f"unknown op {op!r}")

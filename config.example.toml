@@ -19,8 +19,8 @@ prompt_new_tab = false
 # When does entering a site prompt?
 #   "list": only the distracting_sites below (subdomains included)
 #   "all":  every http(s) site, except ignored_sites. Local files and localhost never prompt.
-# Staying on a site (links within it, reloads) never prompts. The extension picks up
-# changes within 5 minutes.
+# Staying on a site (links within it, reloads) never prompts. Firefox picks up changes
+# when you switch back to it (and every 5 minutes).
 site_mode = "list"
 distracting_sites = ["youtube.com", "reddit.com", "x.com", "instagram.com"]
 ignored_sites = []  # e.g. ["github.com", "google.com"] in "all" mode

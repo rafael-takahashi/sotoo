@@ -86,6 +86,20 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(Path(manifest["path"]).resolve(), (ROOT / "bin" / "sotoo-nmhost").resolve())
         self.assertIn(f"--user enable --now {UNIT}", self.calls())
 
+    def test_install_adds_a_settings_entry_to_rofi(self):
+        r = self.run_install()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        entry = configparser.ConfigParser(interpolation=None)
+        entry.optionxform = str
+        entry.read(self.home / ".local" / "share" / "applications" / "sotoo-settings.desktop")
+        e = entry["Desktop Entry"]
+        self.assertEqual(e["Name"], "Sotoo")
+        self.assertEqual(e["Exec"], f"{self.home}/.local/bin/sotoo settings")
+        from sotoo.settings import desktop_apps
+
+        apps = desktop_apps([self.home / ".local" / "share"])
+        self.assertEqual([a.target for a in apps], ["sotoo"])
+
     def test_install_twice_is_harmless_and_keeps_your_config(self):
         self.run_install()
         config = self.home / ".config" / "sotoo" / "config.toml"
@@ -116,6 +130,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertFalse((self.home / ".local" / "bin" / "sotoo").exists())
         self.assertFalse((self.home / ".mozilla" / "native-messaging-hosts" / "sotoo.json").exists())
+        self.assertFalse((self.home / ".local" / "share" / "applications" / "sotoo-settings.desktop").exists())
         self.assertIn("--user disable --now sotoo.service", self.calls())
         self.assertTrue((self.home / ".config" / "sotoo" / "config.toml").exists())
         self.assertTrue((data / "intents.db").exists())

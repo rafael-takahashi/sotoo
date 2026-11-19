@@ -189,3 +189,7 @@ browser.webRequest.onBeforeRequest.addListener(
 
 refreshConfig();
 setInterval(refreshConfig, CONFIG_REFRESH_MS);
+// Coming back to Firefox (e.g. from the settings window) picks up changes right away.
+browser.windows.onFocusChanged.addListener((windowId) => {
+  if (windowId !== browser.windows.WINDOW_ID_NONE) refreshConfig();
+});

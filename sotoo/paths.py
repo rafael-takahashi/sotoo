@@ -24,8 +24,10 @@ def data_dir() -> Path:
     return Path(override) if override else _xdg("XDG_DATA_HOME", ".local/share") / "sotoo"
 
 
+def default_config_path() -> Path:
+    return _xdg("XDG_CONFIG_HOME", ".config") / "sotoo" / "config.toml"
+
+
 def config_path() -> Path:
     override = os.environ.get("SOTOO_CONFIG")
-    if override:
-        return Path(override)
-    return _xdg("XDG_CONFIG_HOME", ".config") / "sotoo" / "config.toml"
+    return Path(override) if override else default_config_path()

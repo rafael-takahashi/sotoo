@@ -26,6 +26,8 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="sotoo", description="Ask what you're opening things for.")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("daemon", help="run the daemon (normally via systemd)")
+    pset = sub.add_parser("settings", help="open the settings window")
+    pset.add_argument("page", nargs="?", choices=["apps", "websites", "general"], default="apps")
     pl = sub.add_parser("launch", help="prompt, then exec COMMAND (rofi run-command)")
     pl.add_argument("command", nargs=argparse.REMAINDER)
     pa = sub.add_parser("ask", help="prompt and print the decision as JSON (exit 1 on cancel)")
@@ -49,6 +51,11 @@ def main(argv: list[str] | None = None) -> int:
         from .daemon import main as daemon_main
 
         return daemon_main()
+
+    if args.cmd == "settings":
+        from .settings_gtk import main as settings_main
+
+        return settings_main(args.page)
 
     if args.cmd == "launch":
         cmd = args.command[1:] if args.command[:1] == ["--"] else args.command

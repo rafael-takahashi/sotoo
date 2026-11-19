@@ -3,6 +3,7 @@
 #   - ~/.local/bin/sotoo -> this repo's bin/sotoo
 #   - ~/.config/sotoo/config.toml from config.example.toml (only if missing)
 #   - Firefox native messaging host manifest
+#   - a "sotoo settings" entry for Rofi (~/.local/share/applications)
 #   - systemd user service, started with the graphical session
 #
 #   ./install.sh               install, or update and restart the service
@@ -16,6 +17,7 @@ BIN="$REPO/bin/sotoo"
 UNIT="$REPO/systemd/sotoo.service"
 LINK="$HOME/.local/bin/sotoo"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/sotoo"
+DESKTOP="${XDG_DATA_HOME:-$HOME/.local/share}/applications/sotoo-settings.desktop"
 SYSTEMCTL="${SYSTEMCTL:-systemctl}"
 
 say() { printf '%s\n' "$*"; }
@@ -30,6 +32,10 @@ uninstall() {
     if [ -L "$LINK" ]; then
         rm "$LINK"
         say "removed $LINK"
+    fi
+    if [ -e "$DESKTOP" ]; then
+        rm "$DESKTOP"
+        say "removed $DESKTOP"
     fi
     say "kept $CONFIG_DIR and ~/.local/share/sotoo (delete them yourself if you want)"
 }
@@ -61,6 +67,21 @@ install_config() {
     fi
 }
 
+install_desktop_entry() {
+    mkdir -p "$(dirname "$DESKTOP")"
+    cat > "$DESKTOP" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Sotoo
+Comment=Choose which apps and websites ask what you're opening them for
+Exec=$LINK settings
+Icon=preferences-system
+Terminal=false
+Categories=Settings;
+EOF
+    say "wrote $DESKTOP"
+}
+
 install_service() {
     if service_active; then
         "$SYSTEMCTL" --user daemon-reload
@@ -84,6 +105,7 @@ case "${1:-}" in
         install_link
         install_config
         python3 "$BIN" firefox-host install
+        install_desktop_entry
         install_service
         say "done. Status: sotoo status · logs: journalctl --user -u sotoo"
         ;;

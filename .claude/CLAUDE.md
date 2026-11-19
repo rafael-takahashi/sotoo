@@ -85,7 +85,8 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   thin glue.
 - Paths come from `paths.py` and honor `SOTOO_SOCKET` / `SOTOO_DATA` / `SOTOO_CONFIG`.
 - Wire protocol (`protocol.py`): one JSON line request and one JSON line response per
-  connection. Ops: ping, status, intent, pause, resume, enable, disable, sharing, config.
+  connection. Ops: ping, status, intent, pause, resume, enable, disable, sharing, config,
+  reload (re-reads the config file; screen-share settings still need a restart).
 - Threads: anything touching GTK goes through `GLib.idle_add`; results come back with
   `loop.call_soon_threadsafe`. The SQLite store is shared across threads (lock +
   `check_same_thread=False`).
@@ -110,6 +111,15 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   mode = "list"` prompts only for `distracting` executables; `"all"` prompts for everything
   except `exempt`. `"list"` is the default for both Rofi and Firefox (user, 2026-11-19). The user runs `"list"` for both
   Rofi and Firefox.
+- Settings window (user's request, 2026-11-19, instead of `sotoo block`/`unblock`):
+  `sotoo settings [apps|websites|general]` / Rofi entry "Sotoo" (written by `install.sh`). Separate
+  GTK process (`settings_gtk.py`, widgets only; logic in `settings.py`). Tabs: Apps
+  (installed `.desktop` apps mapped to the executable name Rofi passes, via
+  `launcher.target_name`), Websites, General. Saves on every change with
+  `config.save` (full rewrite from `config.dump`, atomic) then sends `reload`. Refuses
+  to save over a config it can't parse. The extension re-reads config on window focus
+  (plus every 5 min), so changes apply when the user switches back to Firefox. Text is single-line/ellipsized: wrapping
+  labels made GTK clip the window when Hyprland tiled it.
 - Launching a browser from Rofi covers its first new tab (no double prompt;
   `broker.BROWSER_TARGETS`, 15 s).
 - Firefox (user's choice, 2026-11-16): a blank Ctrl+T tab does **not** prompt

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import os
 import sys
 import tomllib
 from dataclasses import dataclass, field
@@ -100,3 +102,53 @@ def load(path: Path | None = None) -> Config:
                 else:
                     print(f"sotoo: config {section}.{key} has wrong type, ignored", file=sys.stderr)
     return cfg
+
+
+# Comments written above each key by dump(); the settings window rewrites the file.
+_COMMENTS = {
+    "prompt_timeout": "An unanswered prompt counts as \"cancel\" after this many seconds.",
+    "launch_mode": "Which Rofi launches ask? \"list\": only the distracting apps; \"all\": every launch except exempt.",
+    "distracting_targets": "Executable names (e.g. \"codium\" for VSCodium).",
+    "exempt_targets": "Only used in \"all\" mode.",
+    "prompt_new_tab": "Also ask on a blank new tab (Ctrl+T), before any site is requested.",
+    "site_mode": "Which sites ask? \"list\": only distracting_sites; \"all\": any http(s) site except ignored_sites.",
+    "distracting_sites": "Subdomains included.",
+    "ignored_sites": "Only used in \"all\" mode. Localhost is always ignored.",
+    "default_site_allowance": "Minutes a site stays allowed in a tab after you answer.",
+    "screenshare_detection": "Skip prompts while the screen is being shared.",
+}
+
+
+def _toml_value(value) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        return str(int(value)) if value.is_integer() else repr(value)
+    if isinstance(value, list):
+        return "[" + ", ".join(_toml_value(v) for v in value) + "]"
+    return json.dumps(str(value), ensure_ascii=False)  # a valid TOML basic string
+
+
+def dump(cfg: Config) -> str:
+    """The whole config as TOML (what load() reads back)."""
+    out = ["# sotoo configuration. Written by `sotoo settings`; editing by hand works too.", ""]
+    for section, keys in _SECTIONS.items():
+        out.append(f"[{section}]")
+        for key, attr in keys.items():
+            if attr in _COMMENTS:
+                out.append(f"# {_COMMENTS[attr]}")
+            out.append(f"{key} = {_toml_value(getattr(cfg, attr))}")
+        out.append("")
+    return "\n".join(out)
+
+
+def save(cfg: Config, path: Path | None = None) -> Path:
+    """Write the config atomically (a crash never leaves half a file)."""
+    path = path or paths.config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(dump(cfg))
+    os.replace(tmp, path)
+    return path

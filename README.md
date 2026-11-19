@@ -160,9 +160,13 @@ sotoo ask TARGET          # prompt from a script; exits 1 on cancel
 
 ## Configuration
 
-`~/.config/sotoo/config.toml`. Every key is optional; see
-[`config.example.toml`](config.example.toml). Restart the daemon after editing; the
-Firefox extension picks up changes within 5 minutes.
+Open **Sotoo** from Rofi (or run `sotoo settings`): switch on the apps that
+should ask, list the websites, and change the general options. Every change is saved
+and applied right away (Firefox picks up website changes when you switch back to it).
+
+It writes `~/.config/sotoo/config.toml`, which you can also edit by hand (every key is
+optional; see [`config.example.toml`](config.example.toml)). After a hand edit, restart
+the daemon. The window rewrites the whole file, so comments you added by hand are lost.
 
 ```toml
 [launch]
