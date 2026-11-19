@@ -46,20 +46,21 @@ test("decisionOf fails open", () => {
   assert.strictEqual(L.decisionOf({ ok: true, decision: "weird" }), "proceed");
 });
 
-test("allowances are per tab and per site, expire, and clear with the tab", () => {
-  const a = new L.Allowances();
-  a.grant(1, "youtube.com", 20, 0);
-  assert.ok(a.isAllowed(1, "youtube.com", 60_000)); // reload a minute later: no prompt
-  assert.ok(!a.isAllowed(2, "youtube.com", 60_000)); // other tab
-  assert.ok(!a.isAllowed(1, "reddit.com", 60_000)); // other site
-  assert.ok(!a.isAllowed(1, "youtube.com", 20 * 60_000)); // expired
-  a.grant(1, "youtube.com", 20, 0);
-  a.clearTab(1);
-  assert.ok(!a.isAllowed(1, "youtube.com", 1));
+test("an answer lets that navigation through, redirects included, until the page loads", () => {
+  const p = new L.Passes();
+  p.give(1, "youtube.com");
+  assert.ok(p.has(1, "youtube.com")); // youtube.com -> www.youtube.com redirect
+  assert.ok(!p.has(2, "youtube.com")); // other tab
+  assert.ok(!p.has(1, "reddit.com")); // other site
+  p.loaded(1); // from here on, being on the site is what lets it through
+  assert.ok(!p.has(1, "youtube.com")); // leaving and coming back asks again
+  p.give(3, "x.com");
+  p.clearTab(3);
+  assert.ok(!p.has(3, "x.com"));
 });
 
 test("new-tab answer covers only the first site, only briefly", () => {
-  const a = new L.Allowances();
+  const a = new L.Passes();
   a.coverNextSite(5, 0);
   assert.ok(a.takeCover(5, 1000));
   assert.strictEqual(a.takeCover(5, 1000), false); // used up

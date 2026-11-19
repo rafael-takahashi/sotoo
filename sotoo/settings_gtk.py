@@ -40,7 +40,11 @@ window.sotoo-settings {
   border-radius: 7px; color: #e8eaed; min-height: 36px;
 }
 .sotoo-settings entry { padding: 0 14px; }
-.sotoo-settings entry > image { margin-right: 8px; opacity: 0.7; }
+.sotoo-settings entry > image,
+.sotoo-settings entry > image:hover {
+  margin-right: 8px; color: rgba(232, 234, 237, 0.6); background: none;
+  -gtk-icon-shadow: none; -gtk-icon-filter: none; box-shadow: none;
+}
 .sotoo-settings entry:focus-within { background-color: rgba(200, 200, 200, 0.18); }
 .sotoo-settings entry > text > placeholder { color: rgba(232, 234, 237, 0.4); }
 .sotoo-settings dropdown > button { padding: 0 14px; }
@@ -119,7 +123,6 @@ class SettingsWindow(Gtk.ApplicationWindow):
         if readonly_reason:
             self._set_status(readonly_reason, error=True)
 
-    # ---- saving ------------------------------------------------------------------
     def _save(self) -> None:
         if self._loading:
             return
@@ -147,7 +150,6 @@ class SettingsWindow(Gtk.ApplicationWindow):
             return True
         return False
 
-    # ---- apps ----------------------------------------------------------------------
     def _apps_page(self) -> Gtk.Widget:
         page = _page()
         row = Gtk.Box(spacing=10)
@@ -218,7 +220,6 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self._loading = False
         self._save()
 
-    # ---- websites ------------------------------------------------------------------
     def _sites_page(self) -> Gtk.Widget:
         page = _page()
         row = Gtk.Box(spacing=10)
@@ -230,7 +231,6 @@ class SettingsWindow(Gtk.ApplicationWindow):
 
         add = Gtk.Box(spacing=8)
         self.site_entry = Gtk.Entry(placeholder_text="Add a site: example.com, or paste a link", hexpand=True)
-        self.site_entry.set_icon_from_icon_name(Gtk.EntryIconPosition.PRIMARY, "list-add-symbolic")
         self.site_entry.connect("activate", lambda _e: self._on_add_site())
         button = Gtk.Button(label="Add")
         button.add_css_class("sotoo-add")
@@ -278,14 +278,12 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self._fill_sites()
         self._save()
 
-    # ---- general -------------------------------------------------------------------
     def _general_page(self) -> Gtk.Widget:
         page = _page()
         grid = Gtk.Grid(row_spacing=14, column_spacing=16)
         rows = [
             ("Ask on a blank new tab", "Before any site is opened (Ctrl+T).", self._switch("prompt_new_tab")),
             ("Skip prompts while sharing my screen", "Takes effect after a daemon restart.", self._switch("screenshare_detection")),
-            ("Site allowance (minutes)", "How long an answered site stays allowed in that tab.", self._spin("default_site_allowance", 1, 24 * 60)),
             ("Prompt timeout (seconds)", "An unanswered prompt cancels after this.", self._spin("prompt_timeout", 10, 3600)),
         ]
         for i, (title, hint, widget) in enumerate(rows):

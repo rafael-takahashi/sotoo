@@ -1,7 +1,3 @@
-// sotoo Firefox extension: asks "what are you opening this for?" on new tabs and when a
-// tab enters a site (listed distracting sites, or every site in "all" mode), via the
-// local sotoo daemon (native messaging). Local files never prompt.
-//
 // Privacy: no content scripts and no web-accessible resources, so websites can't see
 // anything. Only the hostname (or "new tab") is sent to the local daemon, never URLs.
 "use strict";
@@ -12,7 +8,7 @@ const CONFIG_REFRESH_MS = 5 * 60 * 1000;
 
 const startedAt = Date.now();
 const debug = (...args) => console.debug("[sotoo]", ...args);
-const allowances = new L.Allowances();
+const passes = new L.Passes();
 const inflight = new Map(); // `${tabId}|${site}` -> Promise<BlockingResponse>
 const tabUrls = new Map(); // tabId -> URL of the page the tab is currently on
 const openers = new Map(); // tabId -> id of the tab it was opened from
@@ -23,10 +19,8 @@ let config = {
   site_mode: "list",
   distracting_sites: [],
   ignored_sites: L.DEFAULT_IGNORED,
-  default_site_allowance: 30,
 };
 
-// ---- native messaging --------------------------------------------------------
 let port = null;
 let nextId = 1;
 const pending = new Map();
@@ -81,7 +75,6 @@ async function refreshConfig() {
   }
 }
 
-// ---- new tabs ------------------------------------------------------------------
 async function onTabCreated(tab) {
   if (tab.openerTabId !== undefined) openers.set(tab.id, tab.openerTabId);
   if (!config.prompt_new_tab || !L.isUserNewTab(tab, startedAt, Date.now())) return;
@@ -96,11 +89,10 @@ async function onTabCreated(tab) {
       /* tab already gone */
     }
   } else if (decision === "proceed" && reply.ok) {
-    allowances.coverNextSite(tab.id, Date.now());
+    passes.coverNextSite(tab.id, Date.now());
   }
 }
 
-// ---- entering sites -----------------------------------------------------------------
 function onBeforeRequest(details) {
   if (details.tabId < 0) return undefined; // background/service-worker requests
   if (L.isSearchPage(details.url)) {
@@ -121,18 +113,18 @@ function onBeforeRequest(details) {
   const current = tabUrls.get(details.tabId);
   if (L.isFromSearch(current, tabUrls.get(openers.get(details.tabId)))) {
     debug("from search", details.tabId, site); // the search was the intent
-    allowances.grant(details.tabId, site, config.default_site_allowance, now);
+    passes.give(details.tabId, site);
     return undefined;
   }
 
-  if (allowances.isAllowed(details.tabId, site, now)) {
-    debug("allowed", details.tabId, site);
+  if (passes.has(details.tabId, site)) {
+    debug("answered, still loading", details.tabId, site);
     return undefined;
   }
 
-  if (allowances.takeCover(details.tabId, now)) {
+  if (passes.takeCover(details.tabId, now)) {
     debug("covered by new-tab answer", details.tabId, site);
-    allowances.grant(details.tabId, site, config.default_site_allowance, now);
+    passes.give(details.tabId, site);
     return undefined;
   }
 
@@ -150,9 +142,7 @@ function onBeforeRequest(details) {
         return { cancel: true };
       }
       blocked.delete(details.tabId);
-      if (decision === "proceed" && reply.ok) {
-        allowances.grant(details.tabId, site, config.default_site_allowance, Date.now());
-      }
+      passes.give(details.tabId, site); // the rest of this navigation (redirects) goes through
       return {};
     })
     .finally(() => inflight.delete(key));
@@ -160,10 +150,9 @@ function onBeforeRequest(details) {
   return p;
 }
 
-// ---- wiring ------------------------------------------------------------------------
 browser.tabs.onCreated.addListener(onTabCreated);
 browser.tabs.onRemoved.addListener((tabId) => {
-  allowances.clearTab(tabId);
+  passes.clearTab(tabId);
   tabUrls.delete(tabId);
   openers.delete(tabId);
   blocked.delete(tabId);
@@ -176,6 +165,7 @@ browser.webNavigation.onCommitted.addListener((details) => {
   if (site && blocked.get(details.tabId) === site) return; // "blocked by extension" page
   blocked.delete(details.tabId);
   tabUrls.set(details.tabId, details.url);
+  if (L.hostnameOf(details.url)) passes.loaded(details.tabId); // not for about:blank
 });
 browser.tabs.query({}).then((tabs) => {
   for (const t of tabs) if (t.url && !tabUrls.has(t.id)) tabUrls.set(t.id, t.url);

@@ -98,6 +98,13 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual((cfg.launch_mode, cfg.distracting_targets), ("list", ["steam", "discord"]))
         self.assertEqual(self.load('[launch]\nmode = "some"\n').launch_mode, "list")
 
+    def test_old_allowance_key_is_ignored(self):
+        # The per-tab allowance was removed (2026-11-19); old config files still load.
+        cfg = self.load('[firefox]\ndefault_allowance_minutes = 30\nsite_mode = "all"\n')
+        self.assertEqual(cfg.site_mode, "all")
+        self.assertFalse(hasattr(cfg, "default_site_allowance"))
+        self.assertNotIn("default_site_allowance", cfg.to_public())
+
     def test_bad_values_fall_back(self):
         cfg = self.load('[firefox]\nsite_mode = "everything"\n[prompt]\ntimeout_seconds = "x"\n')
         self.assertEqual(cfg.site_mode, "list")

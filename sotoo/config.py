@@ -14,25 +14,16 @@ from . import paths
 
 @dataclass
 class Config:
-    # Seconds an unanswered prompt stays open before it counts as "cancel".
     prompt_timeout: float = 300.0
-    # Rofi launches (basename of the executable). "all": every launch prompts except
-    # exempt_targets; "list": only distracting_targets prompt.
     launch_mode: str = "list"
     exempt_targets: list[str] = field(default_factory=list)
     distracting_targets: list[str] = field(default_factory=list)
 
-    # Firefox
-    prompt_new_tab: bool = False  # blank tabs are fine; prompt when a site is requested
-    # "list": prompt when entering distracting_sites; "all": when entering any http(s)
-    # site except ignored_sites (localhost etc. are always ignored; files never prompt).
+    prompt_new_tab: bool = False
     site_mode: str = "list"
     distracting_sites: list[str] = field(default_factory=list)
     ignored_sites: list[str] = field(default_factory=list)
-    # Minutes a site stays allowed in a tab after answering.
-    default_site_allowance: float = 30.0
 
-    # Screen sharing
     screenshare_detection: bool = True
     # A Hyprland screencopy must last this long to count as sharing (ignores screenshots).
     screencast_min_seconds: float = 1.5
@@ -47,7 +38,6 @@ class Config:
             "site_mode": self.site_mode,
             "distracting_sites": list(self.distracting_sites),
             "ignored_sites": list(self.ignored_sites),
-            "default_site_allowance": self.default_site_allowance,
         }
 
 
@@ -59,7 +49,6 @@ _SECTIONS = {
         "site_mode": "site_mode",
         "distracting_sites": "distracting_sites",
         "ignored_sites": "ignored_sites",
-        "default_allowance_minutes": "default_site_allowance",
     },
     "screenshare": {
         "enabled": "screenshare_detection",
@@ -114,7 +103,6 @@ _COMMENTS = {
     "site_mode": "Which sites ask? \"list\": only distracting_sites; \"all\": any http(s) site except ignored_sites.",
     "distracting_sites": "Subdomains included.",
     "ignored_sites": "Only used in \"all\" mode. Localhost is always ignored.",
-    "default_site_allowance": "Minutes a site stays allowed in a tab after you answer.",
     "screenshare_detection": "Skip prompts while the screen is being shared.",
 }
 

@@ -31,7 +31,6 @@ class DumpTests(unittest.TestCase):
             site_mode="all",
             distracting_sites=["youtube.com"],
             ignored_sites=["github.com", "wikipedia.org"],
-            default_site_allowance=45,
             screenshare_detection=False,
             screencast_min_seconds=2,
             screencast_max_hours=6,

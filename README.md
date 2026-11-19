@@ -168,7 +168,6 @@ prompt_new_tab = false              # true: also ask on a blank Ctrl+T tab
 site_mode = "list"                  # "list": only distracting_sites; "all": entering any website
 distracting_sites = ["youtube.com", "reddit.com"]
 ignored_sites = ["github.com"]      # never prompt ("all" mode); localhost is always ignored
-default_allowance_minutes = 30      # how long an answered site stays allowed in that tab
 
 [prompt]
 timeout_seconds = 300
@@ -187,7 +186,6 @@ Restyle the prompt with `~/.config/sotoo/style.css` (GTK CSS; classes `.sotoo-ca
   Prompts come back within about a second of the share ending.
 - **Firefox:**
   - moving around inside a site or reloading it
-  - going back to a site in the same tab within its allowance
   - local files and localhost
   - web searches (Google, DuckDuckGo, Bing, Brave, Kagi, Startpage, Ecosia, Yahoo) and
     the results you open from them, in the same tab or a new one: the search is the intent

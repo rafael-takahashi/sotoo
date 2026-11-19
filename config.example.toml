@@ -24,8 +24,6 @@ prompt_new_tab = false
 site_mode = "list"
 distracting_sites = ["youtube.com", "reddit.com", "x.com", "instagram.com"]
 ignored_sites = []  # e.g. ["github.com", "google.com"] in "all" mode
-# Minutes a site stays allowed in a tab after you answer.
-default_allowance_minutes = 30
 
 [screenshare]
 enabled = true

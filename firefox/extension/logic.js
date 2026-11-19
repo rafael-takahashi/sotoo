@@ -28,7 +28,6 @@
     return Array.from(new Set((list || []).map(normalizeSite).filter(Boolean)));
   }
 
-  // Returns the configured site that `hostname` belongs to (exact or subdomain), or null.
   function matchSite(hostname, sites) {
     const host = String(hostname || "").toLowerCase().replace(/\.$/, "");
     if (!host) return null;
@@ -62,9 +61,6 @@
 
   const DEFAULT_IGNORED = ["localhost", "127.0.0.1", "[::1]", "0.0.0.0"];
 
-  // Which site (if any) a hostname counts as for prompting.
-  //   site_mode "list": only configured distracting_sites
-  //   site_mode "all":  every http(s) site except ignored_sites
   function siteOf(hostname, cfg) {
     if (!hostname) return null;
     if (cfg.site_mode === "all") {
@@ -108,7 +104,6 @@
     return isSearchPage(openerUrl);
   }
 
-  // True when the tab is already on `site` (so this navigation stays within it).
   function isSameSiteStay(currentUrl, site, cfg) {
     if (!currentUrl) return false;
     return siteOf(hostnameOf(currentUrl), cfg) === site;
@@ -131,21 +126,22 @@
     return "proceed";
   }
 
-  class Allowances {
+  // An answer lets that one navigation through (redirect hops included) until the page
+  // loads; after that, being on the site is what keeps it from asking. Nothing lasts
+  // longer: entering the site again later asks again.
+  class Passes {
     constructor() {
-      this.until = new Map(); // `${tabId}|${site}` -> ms timestamp
-      this.cover = new Map(); // tabId -> ms timestamp the cover lasts until
+      this.pass = new Map(); // tabId -> site being loaded with an answer
+      this.cover = new Map(); // tabId -> ms timestamp the new-tab cover lasts until
     }
-    isAllowed(tabId, site, now) {
-      const key = tabId + "|" + site;
-      const t = this.until.get(key);
-      if (t === undefined) return false;
-      if (now < t) return true;
-      this.until.delete(key);
-      return false;
+    give(tabId, site) {
+      this.pass.set(tabId, site);
     }
-    grant(tabId, site, minutes, now) {
-      this.until.set(tabId + "|" + site, now + minutes * 60 * 1000);
+    has(tabId, site) {
+      return this.pass.get(tabId) === site;
+    }
+    loaded(tabId) {
+      this.pass.delete(tabId);
     }
     coverNextSite(tabId, now) {
       this.cover.set(tabId, now + NEWTAB_COVER_MS);
@@ -159,9 +155,7 @@
     }
     clearTab(tabId) {
       this.cover.delete(tabId);
-      for (const key of Array.from(this.until.keys())) {
-        if (key.startsWith(tabId + "|")) this.until.delete(key);
-      }
+      this.pass.delete(tabId);
     }
   }
 
@@ -181,7 +175,7 @@
     isSearchPage,
     isFromSearch,
     decisionOf,
-    Allowances,
+    Passes,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SotooLogic = api;
