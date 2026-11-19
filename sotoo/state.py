@@ -21,7 +21,6 @@ class GateState:
         self._sharing: dict[str, float | None] = {}  # source -> expiry (None = no expiry)
         self._listeners: list[Callable[[], None]] = []
 
-    # -- observation -------------------------------------------------------
     def subscribe(self, fn: Callable[[], None]) -> None:
         self._listeners.append(fn)
 
@@ -29,7 +28,6 @@ class GateState:
         for fn in list(self._listeners):
             fn()
 
-    # -- sharing -------------------------------------------------------------
     def set_sharing(self, source: str, active: bool, ttl: float | None = None) -> None:
         before = self.sharing
         if active:
@@ -53,7 +51,6 @@ class GateState:
             if expiry is not None and now >= expiry:
                 del self._sharing[src]
 
-    # -- pause / enable --------------------------------------------------------
     def pause(self, minutes: float) -> None:
         self.paused_until = self._clock() + minutes * 60
         self._changed()
@@ -69,7 +66,6 @@ class GateState:
         self.enabled = enabled
         self._changed()
 
-    # -- decision --------------------------------------------------------------
     def bypass_reason(self) -> str | None:
         if not self.enabled:
             return "disabled"

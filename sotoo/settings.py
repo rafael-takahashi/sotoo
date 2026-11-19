@@ -84,9 +84,6 @@ def desktop_apps(dirs: list[Path] | None = None) -> list[App]:
     return sorted(by_target.values(), key=lambda a: a.name.casefold())
 
 
-# ---- what the switches change ----------------------------------------------------
-
-
 def app_asks(cfg: Config, target: str) -> bool:
     if cfg.launch_mode == "list":
         return target in cfg.distracting_targets

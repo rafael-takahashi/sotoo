@@ -3,7 +3,7 @@
 #   - ~/.local/bin/sotoo -> this repo's bin/sotoo
 #   - ~/.config/sotoo/config.toml from config.example.toml (only if missing)
 #   - Firefox native messaging host manifest
-#   - a "sotoo settings" entry for Rofi (~/.local/share/applications)
+#   - a "Sotoo" (settings) entry for Rofi (~/.local/share/applications)
 #   - systemd user service, started with the graphical session
 #
 #   ./install.sh               install, or update and restart the service

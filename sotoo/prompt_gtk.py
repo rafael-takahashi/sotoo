@@ -162,7 +162,6 @@ class PromptWindow:
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         card.add_css_class("sotoo-card")
 
-        # -- inputbar: [pencil] [What are you going to do?.........] [target pill]
         inputbar = Gtk.Box(spacing=10)
         inputbar.add_css_class("sotoo-inputbar")
         self.intention = _entry("What are you going to do?", 280)
@@ -178,7 +177,6 @@ class PromptWindow:
         inputbar.append(target)
         card.append(inputbar)
 
-        # -- list rows (rofi elements)
         rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         rows.add_css_class("sotoo-list")
         self.error_row = Gtk.Box(spacing=10, visible=False)
@@ -190,7 +188,6 @@ class PromptWindow:
         rows.append(self.error_row)
         card.append(rows)
 
-        # -- footer: hints left, buttons right
         footer = Gtk.Box(spacing=6)
         footer.add_css_class("sotoo-footer")
         hint = Gtk.Label(label="↵ continue · ctrl+↵ skip · esc cancel", xalign=0, hexpand=True)

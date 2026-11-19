@@ -22,8 +22,8 @@ NEWTAB_KEY = "firefox:newtab"
 
 @dataclass(frozen=True)
 class PromptRequest:
-    source: str  # "rofi", "firefox", ...
-    target: str  # what is being opened, e.g. "firefox" or "youtube.com"
+    source: str
+    target: str
 
 
 @dataclass(frozen=True)

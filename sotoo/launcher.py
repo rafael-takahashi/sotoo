@@ -18,7 +18,7 @@ _PASSTHROUGH = {"env", "sh", "bash", "exec", "nohup", "setsid", "gtk-launch", "f
 
 
 def target_name(argv: list[str]) -> str:
-    """Best-effort short name of what is being opened, for the prompt and the log."""
+    """Best-effort short name of what is being opened (also what [launch] lists match)."""
     args = list(argv)
     # "{terminal} -e {cmd}": name the command, not the terminal. Not for flatpak, whose
     # "--" separates the app's own arguments ("org.app -- @@u %u @@").
@@ -29,7 +29,6 @@ def target_name(argv: list[str]) -> str:
                 if idx + 1 < len(args):
                     args = args[idx + 1 :]
                     break
-    # skip env assignments and trivial wrappers
     skip_next_run = False
     for arg in args:
         if skip_next_run and arg == "run":
