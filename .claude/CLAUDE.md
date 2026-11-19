@@ -107,8 +107,8 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   sharing are held until sharing ends; unexpired ones are re-armed from the DB on
   daemon start.
 - Rofi (user's choice, 2026-11-19: "I should select the ones that I block"): `[launch]
-  mode = "list"` prompts only for `distracting` executables; `"all"` (code default, for
-  old configs) prompts for everything except `exempt`. The user runs `"list"` for both
+  mode = "list"` prompts only for `distracting` executables; `"all"` prompts for everything
+  except `exempt`. `"list"` is the default for both Rofi and Firefox (user, 2026-11-19). The user runs `"list"` for both
   Rofi and Firefox.
 - Launching a browser from Rofi covers its first new tab (no double prompt;
   `broker.BROWSER_TARGETS`, 15 s).

@@ -22,7 +22,7 @@ class IpcTests(unittest.IsolatedAsyncioTestCase):
         self.path = Path(self.tmp.name) / "s.sock"
         self.prompter = FakePrompter()
         self.state = GateState()
-        self.broker = Broker(self.state, Store(":memory:"), self.prompter, Config())
+        self.broker = Broker(self.state, Store(":memory:"), self.prompter, Config(launch_mode="all"))
         self.server = Server(self.broker, self.path)
         await self.server.start()
 

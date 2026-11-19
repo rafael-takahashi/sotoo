@@ -16,7 +16,7 @@ class Config:
     prompt_timeout: float = 300.0
     # Rofi launches (basename of the executable). "all": every launch prompts except
     # exempt_targets; "list": only distracting_targets prompt.
-    launch_mode: str = "all"
+    launch_mode: str = "list"
     exempt_targets: list[str] = field(default_factory=list)
     distracting_targets: list[str] = field(default_factory=list)
 
@@ -68,7 +68,7 @@ _SECTIONS = {
 }
 
 
-_CHOICES = {"site_mode": ("list", "all"), "launch_mode": ("all", "list")}
+_CHOICES = {"site_mode": ("list", "all"), "launch_mode": ("list", "all")}
 
 
 def load(path: Path | None = None) -> Config:

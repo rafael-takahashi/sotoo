@@ -13,7 +13,7 @@ class BrokerTests(unittest.IsolatedAsyncioTestCase):
         self.state = GateState()
         self.store = Store(":memory:")
         self.prompter = FakePrompter()
-        self.cfg = Config(prompt_timeout=5, exempt_targets=["ghostty"])
+        self.cfg = Config(prompt_timeout=5, launch_mode="all", exempt_targets=["ghostty"])
         self.broker = Broker(self.state, self.store, self.prompter, self.cfg)
 
     def intent(self, target="firefox", source="rofi", **kw):

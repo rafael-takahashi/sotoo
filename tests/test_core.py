@@ -100,10 +100,14 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(cfg.to_public()["site_mode"], "all")
         self.assertEqual(cfg.to_public()["ignored_sites"], ["github.com"])
 
+    def test_lists_are_the_default(self):
+        cfg = self.load("")
+        self.assertEqual((cfg.launch_mode, cfg.site_mode), ("list", "list"))
+
     def test_launch_mode(self):
         cfg = self.load('[launch]\nmode = "list"\ndistracting = ["steam", "discord"]\n')
         self.assertEqual((cfg.launch_mode, cfg.distracting_targets), ("list", ["steam", "discord"]))
-        self.assertEqual(self.load('[launch]\nmode = "some"\n').launch_mode, "all")
+        self.assertEqual(self.load('[launch]\nmode = "some"\n').launch_mode, "list")
 
     def test_bad_values_fall_back(self):
         cfg = self.load('[firefox]\nsite_mode = "everything"\n[prompt]\ntimeout_seconds = "x"\n')

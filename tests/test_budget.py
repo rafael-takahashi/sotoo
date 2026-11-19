@@ -67,7 +67,7 @@ class BudgetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_broker_schedules_only_with_budget(self):
         prompter = FakePrompter()
-        broker = Broker(self.state, Store(":memory:"), prompter, Config(), self.rem)
+        broker = Broker(self.state, Store(":memory:"), prompter, Config(launch_mode="all"), self.rem)
 
         async def run(result):
             t = asyncio.ensure_future(broker.handle_intent({"source": "rofi", "target": "steam"}))

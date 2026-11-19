@@ -106,7 +106,7 @@ class FramingTests(unittest.TestCase):
 class CarryOverTests(unittest.IsolatedAsyncioTestCase):
     async def test_browser_launch_covers_first_new_tab_only(self):
         prompter = FakePrompter()
-        broker = Broker(GateState(), Store(":memory:"), prompter, Config())
+        broker = Broker(GateState(), Store(":memory:"), prompter, Config(distracting_targets=["firefox"]))
 
         t = asyncio.ensure_future(broker.handle_intent({"source": "rofi", "target": "firefox"}))
         await prompter.shown.wait()
@@ -124,7 +124,7 @@ class CarryOverTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_cancelled_launch_does_not_carry(self):
         prompter = FakePrompter()
-        broker = Broker(GateState(), Store(":memory:"), prompter, Config())
+        broker = Broker(GateState(), Store(":memory:"), prompter, Config(distracting_targets=["firefox"]))
         t = asyncio.ensure_future(broker.handle_intent({"source": "rofi", "target": "firefox"}))
         await prompter.shown.wait()
         prompter.answer(PromptResult("cancel"))
