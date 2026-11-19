@@ -18,7 +18,8 @@ SUPER+R → firefox  ┐                                  ┌─ continue → la
 a new website      ┘    [intention] [budget: 20m]     └─ cancel   → nothing opens
 ```
 
-- **Rofi**: every app you launch from Rofi asks first. Esc means it doesn't launch.
+- **Rofi**: launching one of your distracting apps from Rofi asks first (or every app,
+  if you prefer). Esc means it doesn't launch.
 - **Firefox**: entering a website asks, either any website or only a list of
   distracting ones. A blank new tab doesn't ask; going somewhere from it does. Moving around inside a site or reloading never asks
   again.
@@ -165,11 +166,13 @@ Firefox extension picks up changes within 5 minutes.
 
 ```toml
 [launch]
-exempt = ["ghostty"]                # Rofi launches that never prompt
+mode = "list"                       # "list": only distracting apps; "all": every launch
+distracting = ["steam", "discord"]  # executable names ("codium" for VSCodium)
+exempt = ["ghostty"]                # never prompt ("all" mode)
 
 [firefox]
 prompt_new_tab = false              # true: also ask on a blank Ctrl+T tab
-site_mode = "all"                   # "all": entering any website; "list": only distracting_sites
+site_mode = "list"                  # "list": only distracting_sites; "all": entering any website
 distracting_sites = ["youtube.com", "reddit.com"]
 ignored_sites = ["github.com"]      # never prompt ("all" mode); localhost is always ignored
 default_allowance_minutes = 30      # how long an answered site stays allowed in that tab

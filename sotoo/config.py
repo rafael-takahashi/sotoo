@@ -14,8 +14,11 @@ from . import paths
 class Config:
     # Seconds an unanswered prompt stays open before it counts as "cancel".
     prompt_timeout: float = 300.0
-    # Launch targets (basename of the executable) that never prompt.
+    # Rofi launches (basename of the executable). "all": every launch prompts except
+    # exempt_targets; "list": only distracting_targets prompt.
+    launch_mode: str = "all"
     exempt_targets: list[str] = field(default_factory=list)
+    distracting_targets: list[str] = field(default_factory=list)
 
     # Firefox
     prompt_new_tab: bool = False  # blank tabs are fine; prompt when a site is requested
@@ -48,7 +51,7 @@ class Config:
 
 _SECTIONS = {
     "prompt": {"timeout_seconds": "prompt_timeout"},
-    "launch": {"exempt": "exempt_targets"},
+    "launch": {"mode": "launch_mode", "exempt": "exempt_targets", "distracting": "distracting_targets"},
     "firefox": {
         "prompt_new_tab": "prompt_new_tab",
         "site_mode": "site_mode",
@@ -65,7 +68,7 @@ _SECTIONS = {
 }
 
 
-_CHOICES = {"site_mode": ("list", "all")}
+_CHOICES = {"site_mode": ("list", "all"), "launch_mode": ("all", "list")}
 
 
 def load(path: Path | None = None) -> Config:

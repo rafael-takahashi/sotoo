@@ -46,6 +46,25 @@ class BrokerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((resp["decision"], resp["reason"]), ("proceed", "exempt"))
         self.assertEqual(self.prompter.asked, [])
 
+    async def test_list_mode_prompts_only_for_distracting_apps(self):
+        self.cfg.launch_mode = "list"
+        self.cfg.distracting_targets = ["steam"]
+        resp = await self.intent("codium")
+        self.assertEqual((resp["decision"], resp["reason"]), ("proceed", "not listed"))
+        self.assertEqual(self.prompter.asked, [])
+        t = self.intent("steam")
+        await self.prompter.shown.wait()
+        self.prompter.answer(PromptResult("proceed", intention="one match"))
+        self.assertEqual((await t)["decision"], "proceed")
+
+    async def test_list_mode_leaves_firefox_sites_alone(self):
+        # The extension decides which sites prompt; the launch list is for Rofi only.
+        self.cfg.launch_mode = "list"
+        t = self.intent("youtube.com", source="firefox", key="firefox:site:youtube.com")
+        await self.prompter.shown.wait()
+        self.prompter.answer(PromptResult("proceed", intention="x"))
+        self.assertEqual((await t)["decision"], "proceed")
+
     async def test_duplicate_requests_share_one_prompt(self):
         a, b = self.intent(), self.intent()
         await self.prompter.shown.wait()

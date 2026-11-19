@@ -6,8 +6,12 @@
 timeout_seconds = 300
 
 [launch]
-# Rofi launches that never prompt (executable name).
-exempt = []  # e.g. ["ghostty", "pavucontrol"]
+# Which Rofi launches prompt? Names are executables (e.g. "codium" for VSCodium).
+#   "list": only the distracting apps below
+#   "all":  every launch, except the exempt apps
+mode = "list"
+distracting = []  # e.g. ["steam", "discord"]
+exempt = []       # e.g. ["ghostty", "pavucontrol"] in "all" mode
 
 [firefox]
 # Also prompt on a blank new tab (Ctrl+T), before any site is requested.

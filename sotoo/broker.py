@@ -65,8 +65,12 @@ class Broker:
         source = str(msg.get("source") or "unknown")[:64]
         target = str(msg.get("target") or "unknown")[:256]
 
-        if source == "rofi" and target in self.config.exempt_targets:
-            return self._reply(PromptResult("proceed", reason="exempt"))
+        if source == "rofi":
+            if self.config.launch_mode == "list":
+                if target not in self.config.distracting_targets:
+                    return self._reply(PromptResult("proceed", reason="not listed"))
+            elif target in self.config.exempt_targets:
+                return self._reply(PromptResult("proceed", reason="exempt"))
 
         reason = self.state.bypass_reason()
         if reason:

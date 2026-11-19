@@ -106,11 +106,15 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   nothing closed or blocked (user's choice, 2026-11-16). Reminders due during screen
   sharing are held until sharing ends; unexpired ones are re-armed from the DB on
   daemon start.
+- Rofi (user's choice, 2026-11-19: "I should select the ones that I block"): `[launch]
+  mode = "list"` prompts only for `distracting` executables; `"all"` (code default, for
+  old configs) prompts for everything except `exempt`. The user runs `"list"` for both
+  Rofi and Firefox.
 - Launching a browser from Rofi covers its first new tab (no double prompt;
   `broker.BROWSER_TARGETS`, 15 s).
 - Firefox (user's choice, 2026-11-16): a blank Ctrl+T tab does **not** prompt
   (`prompt_new_tab = false`, the default); with `site_mode = "all"` (the user's
-  setting) **entering any http(s) site prompts**, whether typed or opened
+  setting until 2026-11-19, now `"list"`) **entering any http(s) site prompts**, whether typed or opened
   from a link. Staying on a site (in-site links, reloads) never prompts. Local files and
   localhost never prompt. Web search pages (`logic.js` `SEARCH_PAGES`, host + path)
   never prompt, and neither does a site opened from one (same tab, or a new tab whose
