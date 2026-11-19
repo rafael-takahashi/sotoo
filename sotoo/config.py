@@ -29,7 +29,7 @@ class Config:
     site_mode: str = "list"
     distracting_sites: list[str] = field(default_factory=list)
     ignored_sites: list[str] = field(default_factory=list)
-    # Minutes a site stays allowed in a tab after answering when no budget is given.
+    # Minutes a site stays allowed in a tab after answering.
     default_site_allowance: float = 30.0
 
     # Screen sharing

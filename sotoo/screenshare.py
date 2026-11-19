@@ -1,5 +1,5 @@
 """Screen-share detection. While the screen is shared, prompts are skipped, an open
-prompt closes, and budget reminders are held.
+prompt closes.
 
 Two independent signals; sharing is on while either says so (GateState sources):
 

@@ -121,11 +121,8 @@ class InstallTests(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("someone else's", (bin_dir / "sotoo").read_text())
 
-    def test_uninstall_removes_integration_but_keeps_config_and_log(self):
+    def test_uninstall_removes_integration_but_keeps_config(self):
         self.run_install()
-        data = self.home / ".local" / "share" / "sotoo"
-        data.mkdir(parents=True)
-        (data / "intents.db").write_text("x")
         r = self.run_install("--uninstall")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertFalse((self.home / ".local" / "bin" / "sotoo").exists())
@@ -133,7 +130,6 @@ class InstallTests(unittest.TestCase):
         self.assertFalse((self.home / ".local" / "share" / "applications" / "sotoo-settings.desktop").exists())
         self.assertIn("--user disable --now sotoo.service", self.calls())
         self.assertTrue((self.home / ".config" / "sotoo" / "config.toml").exists())
-        self.assertTrue((data / "intents.db").exists())
 
 
 if __name__ == "__main__":

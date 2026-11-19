@@ -4,36 +4,32 @@ import unittest
 from sotoo.broker import Broker, PromptResult
 from sotoo.config import Config
 from sotoo.state import GateState
-from sotoo.store import Store
 from tests.helpers import FakePrompter
 
 
 class BrokerTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.state = GateState()
-        self.store = Store(":memory:")
         self.prompter = FakePrompter()
         self.cfg = Config(prompt_timeout=5, launch_mode="all", exempt_targets=["ghostty"])
-        self.broker = Broker(self.state, self.store, self.prompter, self.cfg)
+        self.broker = Broker(self.state, self.prompter, self.cfg)
 
     def intent(self, target="firefox", source="rofi", **kw):
         return asyncio.ensure_future(self.broker.handle_intent({"op": "intent", "source": source, "target": target, **kw}))
 
-    async def test_proceed_records_intention(self):
+    async def test_proceed(self):
         t = self.intent()
         await self.prompter.shown.wait()
-        self.prompter.answer(PromptResult("proceed", intention="watch pg talk", budget_minutes=20))
+        self.prompter.answer(PromptResult("proceed", intention="watch pg talk"))
         resp = await t
-        self.assertEqual(resp["decision"], "proceed")
-        row = self.store.recent(1)[0]
-        self.assertEqual((row["target"], row["intention"], row["budget_minutes"]), ("firefox", "watch pg talk", 20))
+        self.assertEqual((resp["decision"], resp["intention"]), ("proceed", "watch pg talk"))
+        self.assertNotIn("budget_minutes", resp)
 
     async def test_cancel(self):
         t = self.intent()
         await self.prompter.shown.wait()
         self.prompter.answer(PromptResult("cancel", reason="user"))
         self.assertEqual((await t)["decision"], "cancel")
-        self.assertEqual(self.store.recent(1)[0]["decision"], "cancel")
 
     async def test_bypass_while_sharing_never_prompts(self):
         self.state.set_sharing("hyprland", True)

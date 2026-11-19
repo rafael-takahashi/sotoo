@@ -2,22 +2,23 @@
 
 Local-first intentionality prompt for the user's Arch Linux + Hyprland desktop. When an
 app is launched from Rofi or a Firefox tab enters a website, a small GTK
-prompt asks "What are you going to do?" (intention + optional time budget). It adds
+prompt asks "What are you going to do?" (an intention, kept in memory only). It adds
 friction against autopilot use; it is **not a blocker**: no gamification, scores,
 analytics or task management unless the user asks (from the original brief).
 
 Architecture: one daemon process (`sotoo daemon`): GTK4 main loop on the main thread
 (the prompt stays loaded so it opens instantly), asyncio on a worker thread (Unix-socket
-IPC, budget reminders, screen-share detectors in `screenshare.py`). Integrations are thin clients:
+IPC, screen-share detectors in `screenshare.py`). Integrations are thin clients:
 Rofi → `sotoo launch -- <cmd>` (`launcher.py`) → socket; Firefox extension → native
 messaging host `bin/sotoo-nmhost` (`nmhost.py`) → socket. `GateState` (`state.py`) is
 the single source of truth for "prompt or bypass" (disabled / screen sharing / paused);
 `Broker` (`broker.py`) decides each request, removes duplicate prompts (same key joins the open
-prompt), queues the rest (one prompt on screen at a time) and records to SQLite
-(`store.py`).
+prompt) and queues the rest (one prompt on screen at a time). **Nothing is persisted**:
+no log, no DB (user's decision, 2026-11-19: the SQLite log, `sotoo log` and the time
+budget were removed). Don't add storage of intentions back.
 
 ## Status (2026-11-18)
-- Done: daemon + IPC + prompt + store + CLI (step 1), Rofi integration (step 2), Firefox
+- Done: daemon + IPC + prompt + CLI (step 1), Rofi integration (step 2), Firefox
   extension + native host (step 3, tested by the user with a temporary add-on), systemd
   user service + `install.sh` (step 5, 2026-11-18; installed and running on the user's
   machine).
@@ -70,7 +71,7 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
 - Tests use fakes (`tests/helpers.py`: `FakePrompter`, `FakeClock`) and temp sockets.
   Never touch the user's real socket (`$XDG_RUNTIME_DIR/sotoo.sock`), DB or config.
 - Live checks: run a separate daemon with `SOTOO_SOCKET=$XDG_RUNTIME_DIR/sotoo-smoke.sock`,
-  `SOTOO_DATA=<scratch dir>`, `SOTOO_CONFIG=<scratch toml>`. Unix socket paths max out at
+  `SOTOO_CONFIG=<scratch toml>`. Unix socket paths max out at
   108 bytes, so the scratchpad is too long for the socket. Stop it by PID: `pkill -f
   "sotoo daemon"` matches the calling shell too.
 - Screenshots for visual checks: `grim -g "X,Y WxH"` (logical coords, monitor scale 1.2).
@@ -79,17 +80,16 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
 ### Code
 - Python 3.14, **system `/usr/bin/python3`, no venv and no pip dependencies**: GTK
   (PyGObject, gtk4, gtk4-layer-shell) comes from pacman. Stdlib only otherwise
-  (sqlite3, tomllib, asyncio, unittest).
+  (tomllib, asyncio, unittest).
 - Package in `sotoo/`, entry points `bin/sotoo` and `bin/sotoo-nmhost` (add the repo to
   `sys.path`; `~/.local/bin/sotoo` is a symlink to `bin/sotoo`). Keep `cli.py` handlers
   thin glue.
-- Paths come from `paths.py` and honor `SOTOO_SOCKET` / `SOTOO_DATA` / `SOTOO_CONFIG`.
+- Paths come from `paths.py` and honor `SOTOO_SOCKET` / `SOTOO_CONFIG`.
 - Wire protocol (`protocol.py`): one JSON line request and one JSON line response per
   connection. Ops: ping, status, intent, pause, resume, enable, disable, sharing, config,
   reload (re-reads the config file; screen-share settings still need a restart).
 - Threads: anything touching GTK goes through `GLib.idle_add`; results come back with
-  `loop.call_soon_threadsafe`. The SQLite store is shared across threads (lock +
-  `check_same_thread=False`).
+  `loop.call_soon_threadsafe`.
 - Extension: decision logic lives in `firefox/extension/logic.js` (pure, node-testable);
   `background.js` only wires browser APIs.
 
@@ -103,10 +103,6 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   Propo). Enter continues (intention required), Ctrl+Enter skips, Esc cancels. GTK
   error bell is off (the user hated the beep). User CSS overrides:
   `~/.config/sotoo/style.css`. Never show past intentions in the prompt.
-- Time budget = **one desktop notification** when it runs out (notify-send → mako),
-  nothing closed or blocked (user's choice, 2026-11-16). Reminders due during screen
-  sharing are held until sharing ends; unexpired ones are re-armed from the DB on
-  daemon start.
 - Rofi (user's choice, 2026-11-19: "I should select the ones that I block"): `[launch]
   mode = "list"` prompts only for `distracting` executables; `"all"` prompts for everything
   except `exempt`. `"list"` is the default for both Rofi and Firefox (user, 2026-11-19). The user runs `"list"` for both
@@ -130,8 +126,8 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   never prompt, and neither does a site opened from one (same tab, or a new tab whose
   opener is on a search page): "the whole search is already the intent" (user,
   2026-11-18). Known gap: typing a URL in a tab that's on a search page also skips. `ignored_sites` exempts sites; `"list"` mode only prompts for
-  `distracting_sites`. An answer allows that site **in that tab only** for the budget
-  (default 30 min); the same site in another tab asks again (user's decision,
+  `distracting_sites`. An answer allows that site **in that tab only** for
+  `default_allowance_minutes` (30); the same site in another tab asks again (user's decision,
   2026-11-18, issue #1). Nothing blocks except cancelling a prompt. The first site after a new-tab answer is covered by it.
 
 ### Privacy
@@ -140,7 +136,7 @@ prompt), queues the rest (one prompt on screen at a time) and records to SQLite
   scripts and no pages websites can reach (`web_accessible_resources`).
 - The native host forces `source = "firefox"` and only allows ping/status/config/intent:
   the extension can't pause or disable sotoo.
-- DB dir 0700 / file 0600, socket 0600.
+- Socket 0600. No intentions on disk: nothing is logged to journald either (only targets at debug level).
 
 ### Domain notes (verified 2026-11-16)
 - Rofi 2.0 drun launches through `-run-command` (`{cmd}`), or `-run-shell-command`

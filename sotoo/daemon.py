@@ -14,7 +14,6 @@ from . import paths
 from .broker import Broker
 from .server import AlreadyRunning, Server
 from .state import GateState
-from .store import default_store
 
 log = logging.getLogger("sotoo")
 
@@ -39,13 +38,12 @@ def _ensure_layer_shell_preload() -> None:
 class Worker(threading.Thread):
     """Runs the asyncio side. Exits the whole process if it dies, so systemd restarts us."""
 
-    def __init__(self, app, broker: Broker, server: Server, detectors: list, reminders=None):
+    def __init__(self, app, broker: Broker, server: Server, detectors: list):
         super().__init__(name="sotoo-ipc", daemon=True)
         self.app = app
         self.broker = broker
         self.server = server
         self.detectors = detectors
-        self.reminders = reminders
         self.loop = asyncio.new_event_loop()
         self.ready = threading.Event()
         self.error: BaseException | None = None
@@ -65,13 +63,6 @@ class Worker(threading.Thread):
 
     async def _main(self) -> None:
         await self.server.start()
-        if self.reminders is not None:
-            import time
-
-            rows = self.broker.store.budgets_since(time.time() - 24 * 3600)
-            restored = self.reminders.restore(rows)
-            if restored:
-                log.info("re-armed %d budget reminder(s)", restored)
         tasks = [asyncio.ensure_future(d.run()) for d in self.detectors]
         self.ready.set()
         self._stop = asyncio.Event()
@@ -81,8 +72,6 @@ class Worker(threading.Thread):
             for t in tasks:
                 t.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
-            if self.reminders is not None:
-                self.reminders.cancel_all()
             await self.server.stop()
 
     def stop(self) -> None:
@@ -106,7 +95,6 @@ def main(argv: list[str] | None = None) -> int:
 
     cfg = config_mod.load()
     state = GateState()
-    store = default_store()
 
     app = Gtk.Application(application_id="dev.sotoo.Daemon", flags=Gio.ApplicationFlags.NON_UNIQUE)
     holder: dict = {}
@@ -115,11 +103,8 @@ def main(argv: list[str] | None = None) -> int:
         if "worker" in holder:
             return
         app_.hold()  # keep running with no windows
-        from .budget import BudgetReminders
-
         prompter = GtkPrompter(app_)
-        reminders = BudgetReminders(state)
-        broker = Broker(state, store, prompter, cfg, reminders)
+        broker = Broker(state, prompter, cfg)
         server = Server(broker, paths.socket_path())
         detectors = []
         if cfg.screenshare_detection:
@@ -129,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
                 detectors = build_detectors(state, cfg)
             except ImportError:
                 log.warning("screen-share detection not available")
-        worker = Worker(app_, broker, server, detectors, reminders)
+        worker = Worker(app_, broker, server, detectors)
         holder["worker"] = worker
         worker.start()
         worker.ready.wait(5)
@@ -150,7 +135,6 @@ def main(argv: list[str] | None = None) -> int:
         if worker:
             worker.stop()
             worker.join(timeout=3)
-        store.close()
     return holder.get("exit", 0)
 
 

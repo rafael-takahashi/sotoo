@@ -7,7 +7,7 @@
 #   - systemd user service, started with the graphical session
 #
 #   ./install.sh               install, or update and restart the service
-#   ./install.sh --uninstall   remove all of the above except your config and log
+#   ./install.sh --uninstall   remove all of the above except your config
 #
 # Doesn't touch your Rofi/Hyprland config: see README.md for the launcher bind.
 set -eu
@@ -37,7 +37,7 @@ uninstall() {
         rm "$DESKTOP"
         say "removed $DESKTOP"
     fi
-    say "kept $CONFIG_DIR and ~/.local/share/sotoo (delete them yourself if you want)"
+    say "kept $CONFIG_DIR (delete it yourself if you want)"
 }
 
 check_deps() {

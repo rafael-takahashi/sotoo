@@ -134,7 +134,7 @@
   class Allowances {
     constructor() {
       this.until = new Map(); // `${tabId}|${site}` -> ms timestamp
-      this.cover = new Map(); // tabId -> {until, budget}
+      this.cover = new Map(); // tabId -> ms timestamp the cover lasts until
     }
     isAllowed(tabId, site, now) {
       const key = tabId + "|" + site;
@@ -147,15 +147,15 @@
     grant(tabId, site, minutes, now) {
       this.until.set(tabId + "|" + site, now + minutes * 60 * 1000);
     }
-    coverNextSite(tabId, budget, now) {
-      this.cover.set(tabId, { until: now + NEWTAB_COVER_MS, budget: budget || null });
+    coverNextSite(tabId, now) {
+      this.cover.set(tabId, now + NEWTAB_COVER_MS);
     }
-    // If the tab has a fresh new-tab answer, use it up and return it.
+    // True (once) if the tab has a fresh new-tab answer; using it up.
     takeCover(tabId, now) {
-      const c = this.cover.get(tabId);
-      if (!c) return null;
+      const until = this.cover.get(tabId);
+      if (until === undefined) return false;
       this.cover.delete(tabId);
-      return now < c.until ? c : null;
+      return now < until;
     }
     clearTab(tabId) {
       this.cover.delete(tabId);

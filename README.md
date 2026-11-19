@@ -8,14 +8,14 @@ A small prompt that asks **"What are you going to do?"** before you open an app 
 website, for Arch Linux + Hyprland, Rofi and Firefox.
 
 Most distraction starts on autopilot: SUPER+R, a few letters, Enter; Ctrl+T, a few
-letters, Enter. sotoo puts one question in between. Type what you're opening it for (and,
-optionally, how long it should take) and carry on. It is **not a blocker**: there are
+letters, Enter. sotoo puts one question in between. Type what you're opening it for and carry
+on. It is **not a blocker**: there are
 no scores, streaks or reports, and it always lets you through if something breaks.
 
 ```
 SUPER+R → firefox  ┐                                  ┌─ continue → launches / loads
                    ├─→  What are you going to do?  ───┤
-a new website      ┘    [intention] [budget: 20m]     └─ cancel   → nothing opens
+a new website      ┘    [intention]                   └─ cancel   → nothing opens
 ```
 
 - **Rofi**: launching one of your distracting apps from Rofi asks first (or every app,
@@ -23,10 +23,9 @@ a new website      ┘    [intention] [budget: 20m]     └─ cancel   → noth
 - **Firefox**: entering a website asks, either any website or only a list of
   distracting ones. A blank new tab doesn't ask; going somewhere from it does. Moving around inside a site or reloading never asks
   again.
-- **Time budget**: say `20m` and you get one quiet notification when it's up. Nothing
-  gets closed.
-- **Local**: one Python daemon, a Unix socket, a SQLite file in your home directory. No
-  accounts, no network.
+- **Nothing kept**: what you type is never saved or logged. It's there to make you
+  think, not to be reviewed later.
+- **Local**: one Python daemon and a Unix socket. No accounts, no network.
 
 ## How the prompt works
 
@@ -36,8 +35,7 @@ JetBrainsMono Nerd Font).
 | Key        | Action                                                        |
 |------------|---------------------------------------------------------------|
 | Enter      | Continue (an intention is required)                           |
-| Tab        | Move to the time budget (`20`, `20m`, `1.5h`, `45 min`)        |
-| Ctrl+Enter | Skip: open without an intention (recorded as `skipped`)       |
+| Ctrl+Enter | Skip: open without an intention                               |
 | Esc        | Cancel: the app doesn't launch, the tab closes, the page is blocked |
 
 An unanswered prompt cancels itself after 5 minutes. Only one prompt is shown at a time:
@@ -47,7 +45,6 @@ asking twice for the same thing joins the open prompt, and anything else waits i
 
 - Arch Linux with Hyprland (layer-shell), Rofi 2.x, Firefox 142+
 - System Python 3 with GTK 4: `pacman -S python-gobject gtk4 gtk4-layer-shell`
-- `libnotify` (`notify-send`) and a notification daemon (mako, dunst, …) for budget reminders
 - Node.js only for development: extension tests, lint and signing it yourself (`npx web-ext`)
 
 There are no pip dependencies; sotoo runs on the system `python3`.
@@ -69,7 +66,7 @@ on the new code. It:
   session and restarts if it crashes (a daemon you started by hand is stopped first)
 
 It doesn't touch your Rofi or Hyprland config (see below). `./install.sh --uninstall`
-removes all of it except your config and log.
+removes all of it except your config.
 
 ```sh
 systemctl --user status sotoo      # or: sotoo status
@@ -145,17 +142,9 @@ sotoo status              # active, or why not (disabled / paused / screen shari
 sotoo pause 30            # no prompts for 30 minutes
 sotoo pause               # no prompts until `sotoo resume`
 sotoo resume              # prompts back on (clears pause and sharing state)
-sotoo sharing on|off      # say you're screen sharing (prompts and reminders stay hidden)
-sotoo log [-n 15]         # recent intentions
+sotoo sharing on|off      # say you're screen sharing (prompts stay hidden)
+sotoo settings            # the settings window (also "Sotoo" in Rofi)
 sotoo ask TARGET          # prompt from a script; exits 1 on cancel
-```
-
-`sotoo log` reads the local database:
-
-```
-11-16 19:44  proceed  rofi:firefox         read the pg docs [20m]
-11-16 20:32  cancel   firefox:youtube.com  (user)
-11-16 20:36  proceed  firefox:claude.ai    (skipped)
 ```
 
 ## Configuration
@@ -194,9 +183,8 @@ Restyle the prompt with `~/.config/sotoo/style.css` (GTK CSS; classes `.sotoo-ca
   never blocks you because of its own failure.
 - **Paused or disabled:** `sotoo pause` / `sotoo disable`.
 - **Screen sharing:** detected automatically (see below), or say so yourself with
-  `sotoo sharing on`. While sharing, prompts are skipped, an open prompt closes, and
-  budget reminders are held until you stop. Prompts come back within about a second of
-  the share ending.
+  `sotoo sharing on`. While sharing, prompts are skipped and an open prompt closes.
+  Prompts come back within about a second of the share ending.
 - **Firefox:**
   - moving around inside a site or reloading it
   - going back to a site in the same tab within its allowance
@@ -218,9 +206,8 @@ sotoo CLI ───────────────────────�
                      sotoo daemon
                      ├─ GTK 4 prompt (layer-shell overlay, kept loaded so it opens instantly)
                      ├─ state: enabled / paused / sharing
-                     ├─ broker: decide, join duplicate prompts, one prompt at a time
-                     ├─ budget reminders (notify-send)
-                     └─ log: ~/.local/share/sotoo/intents.db (SQLite, 0600)
+                     └─ broker: decide, join duplicate prompts, one prompt at a time
+                        (answers stay in memory only; nothing is written to disk)
 ```
 
 | Module | Role |
@@ -232,7 +219,7 @@ sotoo CLI ───────────────────────�
 | `sotoo/server.py`, `client.py`, `protocol.py` | Unix-socket IPC |
 | `sotoo/launcher.py` | `sotoo launch` for Rofi |
 | `sotoo/nmhost.py` | Firefox native messaging host |
-| `sotoo/budget.py` | time-budget notifications |
+| `sotoo/settings.py`, `settings_gtk.py` | the settings window |
 | `sotoo/screenshare.py` | screen-share detection (Hyprland events + PipeWire) |
 | `firefox/extension/` | the WebExtension (`logic.js` is the pure, tested part) |
 
@@ -240,7 +227,7 @@ sotoo CLI ───────────────────────�
 - The extension sends only hostnames (or "new tab") to the daemon, never full URLs.
 - It has no content scripts and no pages websites can reach.
 - It can't pause or disable sotoo.
-- Prompts never show past intentions.
+- What you type in a prompt is never saved, logged or shown again.
 
 ## Limitations and roadmap
 
@@ -251,7 +238,6 @@ sotoo CLI ───────────────────────�
   last 1.5 seconds to count. It can't see XWayland apps that grab the screen through X11 (some native Zoom
   builds), or sharing a camera instead of the screen. Use `sotoo sharing on|off` for
   those.
-- Budget reminders don't know whether you closed the app early.
 - Rofi passes the command line, not the app's display name, so the prompt shows
   `firefox`, not "Firefox Web Browser".
 
@@ -300,8 +286,7 @@ node --test firefox/test/*.test.js                              # extension logi
 (cd firefox/extension && npx --yes web-ext@10.8.0 lint --source-dir .)
 
 # a throwaway daemon that doesn't touch your real one
-SOTOO_SOCKET=$XDG_RUNTIME_DIR/sotoo-dev.sock SOTOO_DATA=/tmp/sotoo-dev \
-SOTOO_CONFIG=/tmp/sotoo-dev.toml bin/sotoo daemon
+SOTOO_SOCKET=$XDG_RUNTIME_DIR/sotoo-dev.sock SOTOO_CONFIG=/tmp/sotoo-dev.toml bin/sotoo daemon
 ```
 
 Set `SOTOO_DEBUG=1` for debug logs. In Firefox, the extension logs its decisions at

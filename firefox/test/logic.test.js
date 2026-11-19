@@ -60,11 +60,11 @@ test("allowances are per tab and per site, expire, and clear with the tab", () =
 
 test("new-tab answer covers only the first site, only briefly", () => {
   const a = new L.Allowances();
-  a.coverNextSite(5, 15, 0);
-  assert.deepStrictEqual(a.takeCover(5, 1000), { until: L.NEWTAB_COVER_MS, budget: 15 });
-  assert.strictEqual(a.takeCover(5, 1000), null); // used up
-  a.coverNextSite(6, null, 0);
-  assert.strictEqual(a.takeCover(6, L.NEWTAB_COVER_MS + 1), null); // too late
+  a.coverNextSite(5, 0);
+  assert.ok(a.takeCover(5, 1000));
+  assert.strictEqual(a.takeCover(5, 1000), false); // used up
+  a.coverNextSite(6, 0);
+  assert.strictEqual(a.takeCover(6, L.NEWTAB_COVER_MS + 1), false); // too late
 });
 
 test("only entering a site prompts; staying on it does not", () => {

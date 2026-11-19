@@ -1,8 +1,7 @@
 import unittest
 
-from sotoo.protocol import ProtocolError, decode, encode, parse_budget
+from sotoo.protocol import ProtocolError, decode, encode
 from sotoo.state import GateState
-from sotoo.store import Store
 from tests.helpers import FakeClock
 
 
@@ -14,16 +13,6 @@ class ProtocolTests(unittest.TestCase):
         for bad in (b"[1]\n", b"nope\n", b"\xff\n"):
             with self.assertRaises(ProtocolError):
                 decode(bad)
-
-    def test_budget(self):
-        self.assertIsNone(parse_budget(""))
-        self.assertEqual(parse_budget("20"), 20)
-        self.assertEqual(parse_budget("20m"), 20)
-        self.assertEqual(parse_budget("45 min"), 45)
-        self.assertEqual(parse_budget("1.5h"), 90)
-        for bad in ("soon", "0", "-5m", "30h"):
-            with self.assertRaises(ValueError):
-                parse_budget(bad)
 
 
 class StateTests(unittest.TestCase):
@@ -127,36 +116,6 @@ class ConfigTests(unittest.TestCase):
         from sotoo.config import load
 
         self.assertEqual(load(Path("/nonexistent/sotoo.toml")).site_mode, "list")
-
-
-class StoreTests(unittest.TestCase):
-    def test_record_and_recent(self):
-        s = Store(":memory:")
-        s.record(source="rofi", target="firefox", decision="proceed", intention="read docs", budget_minutes=20)
-        s.record(source="rofi", target="steam", decision="cancel", reason="user")
-        rows = s.recent()
-        self.assertEqual([r["target"] for r in rows], ["steam", "firefox"])
-        self.assertEqual(rows[1]["intention"], "read docs")
-        self.assertEqual(rows[1]["budget_minutes"], 20)
-
-    def test_usable_from_another_thread(self):
-        # The daemon opens the store on the GTK thread and records from the IPC thread.
-        import threading
-
-        s = Store(":memory:")
-        errors = []
-        t = threading.Thread(target=lambda: self._safe(errors, s))
-        t.start()
-        t.join()
-        self.assertEqual(errors, [])
-        self.assertEqual(len(s.recent()), 1)
-
-    @staticmethod
-    def _safe(errors, s):
-        try:
-            s.record(source="rofi", target="x", decision="proceed")
-        except Exception as exc:  # pragma: no cover
-            errors.append(exc)
 
 
 if __name__ == "__main__":

@@ -12,7 +12,6 @@ from sotoo.broker import Broker, PromptResult
 from sotoo.config import Config
 from sotoo.server import AlreadyRunning, Server, claim_socket_path
 from sotoo.state import GateState
-from sotoo.store import Store
 from tests.helpers import FakePrompter
 
 
@@ -22,7 +21,7 @@ class IpcTests(unittest.IsolatedAsyncioTestCase):
         self.path = Path(self.tmp.name) / "s.sock"
         self.prompter = FakePrompter()
         self.state = GateState()
-        self.broker = Broker(self.state, Store(":memory:"), self.prompter, Config(launch_mode="all"))
+        self.broker = Broker(self.state, self.prompter, Config(launch_mode="all"))
         self.server = Server(self.broker, self.path)
         await self.server.start()
 

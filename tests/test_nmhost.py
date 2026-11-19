@@ -15,7 +15,6 @@ from sotoo.broker import NEWTAB_KEY, Broker, PromptResult
 from sotoo.config import Config
 from sotoo.nmhost import HostError, handle, read_message, serve
 from sotoo.state import GateState
-from sotoo.store import Store
 from tests.helpers import FakePrompter
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -106,11 +105,11 @@ class FramingTests(unittest.TestCase):
 class CarryOverTests(unittest.IsolatedAsyncioTestCase):
     async def test_browser_launch_covers_first_new_tab_only(self):
         prompter = FakePrompter()
-        broker = Broker(GateState(), Store(":memory:"), prompter, Config(distracting_targets=["firefox"]))
+        broker = Broker(GateState(), prompter, Config(distracting_targets=["firefox"]))
 
         t = asyncio.ensure_future(broker.handle_intent({"source": "rofi", "target": "firefox"}))
         await prompter.shown.wait()
-        prompter.answer(PromptResult("proceed", intention="read pg docs", budget_minutes=30))
+        prompter.answer(PromptResult("proceed", intention="read pg docs"))
         await t
 
         r = await broker.handle_intent({"source": "firefox", "target": "new tab", "key": NEWTAB_KEY})
@@ -124,7 +123,7 @@ class CarryOverTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_cancelled_launch_does_not_carry(self):
         prompter = FakePrompter()
-        broker = Broker(GateState(), Store(":memory:"), prompter, Config(distracting_targets=["firefox"]))
+        broker = Broker(GateState(), prompter, Config(distracting_targets=["firefox"]))
         t = asyncio.ensure_future(broker.handle_intent({"source": "rofi", "target": "firefox"}))
         await prompter.shown.wait()
         prompter.answer(PromptResult("cancel"))

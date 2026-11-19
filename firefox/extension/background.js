@@ -96,7 +96,7 @@ async function onTabCreated(tab) {
       /* tab already gone */
     }
   } else if (decision === "proceed" && reply.ok) {
-    allowances.coverNextSite(tab.id, reply.budget_minutes, Date.now());
+    allowances.coverNextSite(tab.id, Date.now());
   }
 }
 
@@ -130,10 +130,9 @@ function onBeforeRequest(details) {
     return undefined;
   }
 
-  const cover = allowances.takeCover(details.tabId, now);
-  if (cover) {
+  if (allowances.takeCover(details.tabId, now)) {
     debug("covered by new-tab answer", details.tabId, site);
-    allowances.grant(details.tabId, site, cover.budget || config.default_site_allowance, now);
+    allowances.grant(details.tabId, site, config.default_site_allowance, now);
     return undefined;
   }
 
@@ -152,7 +151,7 @@ function onBeforeRequest(details) {
       }
       blocked.delete(details.tabId);
       if (decision === "proceed" && reply.ok) {
-        allowances.grant(details.tabId, site, reply.budget_minutes || config.default_site_allowance, Date.now());
+        allowances.grant(details.tabId, site, config.default_site_allowance, Date.now());
       }
       return {};
     })

@@ -19,11 +19,6 @@ def socket_path() -> Path:
     return Path(runtime) / "sotoo.sock"
 
 
-def data_dir() -> Path:
-    override = os.environ.get("SOTOO_DATA")
-    return Path(override) if override else _xdg("XDG_DATA_HOME", ".local/share") / "sotoo"
-
-
 def default_config_path() -> Path:
     return _xdg("XDG_CONFIG_HOME", ".config") / "sotoo" / "config.toml"
 

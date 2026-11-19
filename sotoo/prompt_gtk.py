@@ -3,7 +3,7 @@
 Styled after the user's Rofi/Waybar theme: centered, Rofi's width (35%), translucent black, 7px radius, JetBrainsMono Nerd Font. Override anything
 with ~/.config/sotoo/style.css.
 
-Keys: Enter = continue, Tab = next field, Ctrl+Enter = skip (proceed without an
+Keys: Enter = continue, Ctrl+Enter = skip (proceed without an
 intention), Esc = cancel. Shows only what is being opened -- never past intentions.
 """
 
@@ -19,7 +19,6 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 from . import paths  # noqa: E402
 from .broker import PromptRequest, PromptResult  # noqa: E402
-from .protocol import parse_budget  # noqa: E402
 
 log = logging.getLogger(__name__)
 
@@ -35,7 +34,6 @@ MIN_WIDTH = 420
 
 # Nerd Font glyphs (rofi's prompt uses U+F002 search)
 ICON_INTENT = ""  # pencil
-ICON_BUDGET = ""  # clock
 ICON_TARGET = ""  # external link
 ICON_ERROR = ""  # warning
 
@@ -183,13 +181,6 @@ class PromptWindow:
         # -- list rows (rofi elements)
         rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         rows.add_css_class("sotoo-list")
-        budget_row = Gtk.Box(spacing=10)
-        budget_row.add_css_class("sotoo-row")
-        self.budget = _entry("Time budget (optional) · 20m, 1h", 16)
-        budget_row.append(_icon(ICON_BUDGET))
-        budget_row.append(self.budget)
-        rows.append(budget_row)
-
         self.error_row = Gtk.Box(spacing=10, visible=False)
         self.error_row.add_css_class("sotoo-row")
         self.error_row.add_css_class("sotoo-error")
@@ -202,7 +193,7 @@ class PromptWindow:
         # -- footer: hints left, buttons right
         footer = Gtk.Box(spacing=6)
         footer.add_css_class("sotoo-footer")
-        hint = Gtk.Label(label="↵ continue · ⇥ budget · ctrl+↵ skip · esc cancel", xalign=0, hexpand=True)
+        hint = Gtk.Label(label="↵ continue · ctrl+↵ skip · esc cancel", xalign=0, hexpand=True)
         hint.add_css_class("sotoo-hint")
         footer.append(hint)
         cancel, skip, cont = _button("cancel"), _button("skip"), _button("continue", primary=True)
@@ -214,9 +205,7 @@ class PromptWindow:
         card.append(footer)
 
         self.intention.connect("activate", lambda *_: self._submit())
-        self.budget.connect("activate", lambda *_: self._submit())
-        for entry in (self.intention, self.budget):
-            entry.connect("changed", lambda *_: self.error_row.set_visible(False))
+        self.intention.connect("changed", lambda *_: self.error_row.set_visible(False))
 
         keys = Gtk.EventControllerKey()
         keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)  # before entries eat Ctrl+Enter
@@ -253,12 +242,7 @@ class PromptWindow:
         if not intention:
             self._show_error("Say what you're opening this for, or ctrl+↵ to skip.", self.intention)
             return
-        try:
-            budget = parse_budget(self.budget.get_text())
-        except ValueError as exc:
-            self._show_error(str(exc), self.budget)
-            return
-        self.finish(PromptResult("proceed", intention=intention, budget_minutes=budget))
+        self.finish(PromptResult("proceed", intention=intention))
 
     def finish(self, result: PromptResult) -> None:
         if self._done:

@@ -43,8 +43,6 @@ def main(argv: list[str] | None = None) -> int:
     ps.add_argument("state", choices=["on", "off"])
     pf = sub.add_parser("firefox-host", help="install/remove the Firefox native messaging manifest")
     pf.add_argument("action", choices=["install", "uninstall"])
-    plog = sub.add_parser("log", help="show recent intentions (read locally)")
-    plog.add_argument("-n", type=int, default=15)
     args = p.parse_args(argv)
 
     if args.cmd == "daemon":
@@ -67,17 +65,6 @@ def main(argv: list[str] | None = None) -> int:
         paths_ = firefox_host.install() if args.action == "install" else firefox_host.uninstall()
         for path in paths_:
             print(f"{'wrote' if args.action == 'install' else 'removed'} {path}")
-        return 0
-
-    if args.cmd == "log":
-        from .store import default_store
-
-        store = default_store()
-        for row in reversed(store.recent(args.n)):
-            when = dt.datetime.fromtimestamp(row["ts"]).strftime("%m-%d %H:%M")
-            budget = f" [{row['budget_minutes']:g}m]" if row["budget_minutes"] else ""
-            what = row["intention"] or f"({row['reason'] or '-'})"
-            print(f"{when}  {row['decision']:<7} {row['source']}:{row['target']}  {what}{budget}")
         return 0
 
     try:

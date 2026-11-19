@@ -11,7 +11,6 @@ from sotoo.broker import Broker
 from sotoo.config import Config, dump, load
 from sotoo.server import Server
 from sotoo.state import GateState
-from sotoo.store import Store
 from tests.helpers import FakePrompter
 
 
@@ -140,7 +139,7 @@ class ReloadTests(unittest.IsolatedAsyncioTestCase):
             old = os.environ.get("SOTOO_CONFIG")
             os.environ["SOTOO_CONFIG"] = str(path)
             try:
-                broker = Broker(GateState(), Store(":memory:"), FakePrompter(), Config())
+                broker = Broker(GateState(), FakePrompter(), Config())
                 server = Server(broker, Path(d) / "s.sock")
                 path.write_text('[launch]\ndistracting = ["steam"]\n[firefox]\ndistracting_sites = ["x.com"]\n')
                 reply = await server.dispatch({"op": "reload"})

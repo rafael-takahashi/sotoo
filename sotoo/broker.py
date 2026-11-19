@@ -10,7 +10,6 @@ from typing import Protocol
 
 from .config import Config
 from .state import GateState
-from .store import Store
 
 log = logging.getLogger(__name__)
 
@@ -30,8 +29,7 @@ class PromptRequest:
 @dataclass(frozen=True)
 class PromptResult:
     decision: str  # proceed | cancel | bypass
-    intention: str | None = None
-    budget_minutes: float | None = None
+    intention: str | None = None  # kept in memory only, never written anywhere
     reason: str | None = None
 
 
@@ -43,10 +41,8 @@ class Prompter(Protocol):
 
 
 class Broker:
-    def __init__(self, state: GateState, store: Store, prompter: Prompter, config: Config, reminders=None):
+    def __init__(self, state: GateState, prompter: Prompter, config: Config):
         self.state = state
-        self.reminders = reminders  # BudgetReminders | None
-        self.store = store
         self.prompter = prompter
         self.config = config
         self._lock = asyncio.Lock()  # one visible prompt at a time
@@ -74,15 +70,13 @@ class Broker:
 
         reason = self.state.bypass_reason()
         if reason:
-            return self._reply(self._record(PromptRequest(source, target), PromptResult("bypass", reason=reason)))
+            return self._reply(PromptResult("bypass", reason=reason))
 
         key = str(msg.get("key") or f"{source}:{target}")
         if key == NEWTAB_KEY and self._carry and time.monotonic() < self._carry[0]:
             carried = self._carry[1]
             self._carry = None
-            return self._reply(
-                PromptResult("proceed", intention=carried.intention, budget_minutes=carried.budget_minutes, reason="carried")
-            )
+            return self._reply(PromptResult("proceed", intention=carried.intention, reason="carried"))
 
         task = self._inflight.get(key)
         if task is None:
@@ -99,7 +93,7 @@ class Broker:
             # State may have changed while we waited for the previous prompt.
             reason = self.state.bypass_reason()
             if reason:
-                return self._record(req, PromptResult("bypass", reason=reason))
+                return PromptResult("bypass", reason=reason)
             self._showing = True
             try:
                 result = await asyncio.wait_for(self.prompter.ask(req), self.config.prompt_timeout)
@@ -113,23 +107,7 @@ class Broker:
                 self._showing = False
             if result.decision == "proceed" and req.source == "rofi" and req.target in BROWSER_TARGETS:
                 self._carry = (time.monotonic() + CARRY_SECONDS, result)
-            if self.reminders is not None and result.decision == "proceed" and result.budget_minutes:
-                self.reminders.schedule(req.target, result.intention, result.budget_minutes)
-            return self._record(req, result)
-
-    def _record(self, req: PromptRequest, result: PromptResult) -> PromptResult:
-        try:
-            self.store.record(
-                source=req.source,
-                target=req.target,
-                decision=result.decision,
-                reason=result.reason,
-                intention=result.intention,
-                budget_minutes=result.budget_minutes,
-            )
-        except Exception:
-            log.exception("failed to record intent")
-        return result
+            return result
 
     @staticmethod
     def _reply(result: PromptResult) -> dict:
@@ -138,5 +116,4 @@ class Broker:
             "decision": result.decision,
             "reason": result.reason,
             "intention": result.intention,
-            "budget_minutes": result.budget_minutes,
         }
