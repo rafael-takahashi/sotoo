@@ -52,6 +52,7 @@ everything else queues, so only one prompt is on screen at a time.
 python3 -m unittest discover -s tests -t .
 node --test firefox/test/*.test.js            # needs file paths, not a dir
 (cd firefox && npm ci --ignore-scripts && npx --no-install web-ext lint --source-dir extension --warnings-as-errors)
+npm --prefix firefox audit --audit-level=high
 systemctl --user restart sotoo                # pick up daemon code changes
 ```
 

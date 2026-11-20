@@ -1,0 +1,22 @@
+version: 2
+
+# The cooldowns hold off new releases for a week. A malicious release is usually
+# caught and pulled within days, so by then it's gone.
+# Python has no entry because the project uses only the stdlib, and GTK comes from pacman.
+updates:
+  - package-ecosystem: npm
+    directory: /firefox
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      dev-tools:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

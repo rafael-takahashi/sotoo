@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -35,3 +35,20 @@ jobs:
         working-directory: firefox
         run: npx --no-install web-ext lint --source-dir extension --warnings-as-errors
 
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install dev tools
+        working-directory: firefox
+        run: npm ci --ignore-scripts --no-fund
+
+      # release.yml calls this workflow, so a high or critical advisory also blocks releases.
+      - name: Known vulnerabilities
+        working-directory: firefox
+        run: npm audit --audit-level=high
