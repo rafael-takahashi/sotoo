@@ -4,6 +4,7 @@ import asyncio
 import os
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from sotoo import settings
@@ -90,6 +91,26 @@ class DesktopAppsTests(unittest.TestCase):
         write_entry(self.system, "b.desktop", "Name=Beta\nExec=beta\n")
         write_entry(self.system, "b2.desktop", "Name=Beta (new window)\nExec=beta --new-window\n")
         self.assertEqual([a.name for a in settings.desktop_apps([self.system])], ["Beta", "zed"])
+
+    def test_desktop_specific_entries_follow_the_current_desktop(self):
+        write_entry(self.system, "kde.desktop", "Name=K\nExec=k\nOnlyShowIn=KDE;\n")
+        write_entry(self.system, "hypr.desktop", "Name=H\nExec=h\nOnlyShowIn=GNOME;Hyprland;\n")
+        write_entry(self.system, "nothypr.desktop", "Name=N\nExec=n\nNotShowIn=Hyprland;\n")
+        with mock.patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "Hyprland"}):
+            self.assertEqual(set(self.apps()), {"h"})
+
+    def test_entries_whose_tryexec_is_missing_are_skipped(self):
+        write_entry(self.system, "gone.desktop", "Name=Gone\nExec=gone\nTryExec=/nonexistent/gone\n")
+        write_entry(self.system, "here.desktop", "Name=Here\nExec=sh\nTryExec=sh\n")
+        self.assertEqual(set(self.apps()), {"sh"})
+
+    def test_entries_lists_every_launchable_entry_with_its_file(self):
+        write_entry(self.system, "b.desktop", "Name=Beta\nExec=beta\nGenericName=Web Browser\nKeywords=internet;www;\nCategories=Network;\n")
+        write_entry(self.system, "b2.desktop", "Name=Beta (new window)\nExec=beta --new-window\n")
+        entries = settings.desktop_entries([self.system])
+        self.assertEqual([e.name for e in entries], ["Beta", "Beta (new window)"])
+        self.assertEqual(entries[0].path, str(self.system / "applications" / "b.desktop"))
+        self.assertEqual(entries[0].search, "Web Browser internet www Network beta")
 
     def test_localized_name_is_not_used_for_matching(self):
         write_entry(self.system, "a.desktop", "Name=Files\nName[pt_BR]=Arquivos\nExec=nautilus\n")

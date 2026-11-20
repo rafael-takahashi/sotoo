@@ -9,6 +9,7 @@ import configparser
 import os
 import re
 import shlex
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,6 +24,8 @@ class App:
     name: str
     target: str  # the executable name sotoo sees when Rofi launches it
     icon: str = ""
+    path: str = ""
+    search: str = ""  # what else drun matches on: generic name, keywords, categories, exec
 
 
 def data_dirs() -> list[Path]:
@@ -57,10 +60,34 @@ def _read_entry(path: Path) -> dict | None:
     return dict(parser.items("Desktop Entry"))
 
 
-def desktop_apps(dirs: list[Path] | None = None) -> list[App]:
-    """Apps Rofi's drun shows, one per program, sorted by name."""
+def _shown_here(entry: dict) -> bool:
+    desktops = set(filter(None, os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")))
+    only = set(filter(None, entry.get("OnlyShowIn", "").split(";")))
+    if only and not only & desktops:
+        return False
+    return not set(filter(None, entry.get("NotShowIn", "").split(";"))) & desktops
+
+
+def _try_exec_ok(entry: dict) -> bool:
+    try_exec = entry.get("TryExec")
+    if not try_exec:
+        return True
+    if try_exec.startswith("/"):
+        return os.access(try_exec, os.X_OK)
+    return shutil.which(try_exec) is not None
+
+
+def _search_terms(entry: dict, argv: list[str]) -> str:
+    words = [entry.get("GenericName", "")]
+    words += entry.get("Keywords", "").split(";") + entry.get("Categories", "").split(";")
+    words.append(os.path.basename(argv[0]))
+    return " ".join(w for w in words if w)
+
+
+def desktop_entries(dirs: list[Path] | None = None) -> list[App]:
+    """Every entry Rofi's drun would list, sorted by name."""
     seen_ids: set[str] = set()
-    by_target: dict[str, App] = {}
+    apps: list[App] = []
     for base in dirs if dirs is not None else data_dirs():
         root = Path(base) / "applications"
         if not root.is_dir():
@@ -75,13 +102,25 @@ def desktop_apps(dirs: list[Path] | None = None) -> list[App]:
                 continue
             if entry.get("NoDisplay") == "true" or entry.get("Hidden") == "true":
                 continue
+            if not _shown_here(entry) or not _try_exec_ok(entry):
+                continue
             argv = _exec_argv(entry.get("Exec", ""))
             if not argv:
                 continue
             target = target_name(argv)
-            if target and target not in by_target:
-                by_target[target] = App(entry.get("Name") or target, target, entry.get("Icon", ""))
-    return sorted(by_target.values(), key=lambda a: a.name.casefold())
+            if target:
+                apps.append(
+                    App(entry.get("Name") or target, target, entry.get("Icon", ""), str(path), _search_terms(entry, argv))
+                )
+    return sorted(apps, key=lambda a: a.name.casefold())
+
+
+def desktop_apps(dirs: list[Path] | None = None) -> list[App]:
+    """One entry per program (the first by name), sorted by name."""
+    by_target: dict[str, App] = {}
+    for app in desktop_entries(dirs):
+        by_target.setdefault(app.target, app)
+    return list(by_target.values())
 
 
 def app_asks(cfg: Config, target: str) -> bool:
