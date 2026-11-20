@@ -1,7 +1,8 @@
-"""Rofi integration: `sotoo launch -- <cmd...>` asks, then execs the command unchanged.
+"""`sotoo launch -- <cmd...>` asks, then execs the command unchanged.
 
-Used as rofi's run-command, so argv, environment and working directory are exactly
-what rofi would have used. We exec (not spawn) so the app replaces this process.
+For Rofi's RUN mode (`-run-command`) and scripts: argv, environment and working
+directory stay exactly what the caller gave. `target_name` is also what the [launch]
+lists match, for `sotoo menu` too.
 """
 
 from __future__ import annotations

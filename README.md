@@ -75,29 +75,23 @@ journalctl --user -u sotoo -f      # daemon logs
 
 ### Rofi
 
-sotoo wraps Rofi's launch command, so neither Rofi nor your theme changes. Point your
-launcher keybind at:
-
-```sh
-rofi -show drun \
-  -run-command 'sotoo launch -- {cmd}' \
-  -run-shell-command 'sotoo launch -- {terminal} -e {cmd}'
-```
-
-In a Hyprland Lua config, with a fallback to plain Rofi if sotoo isn't installed:
+`sotoo menu` opens Rofi with the same app list drun shows, in your theme and with
+drun's label. When you pick an app on your list, sotoo asks first, then launches it
+through GLib the way drun does (`Path=`, `Terminal=true` and Flatpak entries included).
+Point your launcher keybind at it. In a Hyprland Lua config, with a fallback to plain
+Rofi if sotoo isn't installed:
 
 ```lua
-local menu = "command -v sotoo >/dev/null"
-    .. " && exec rofi -show drun -run-command 'sotoo launch -- {cmd}'"
-    .. " -run-shell-command 'sotoo launch -- {terminal} -e {cmd}'"
-    .. " || exec rofi -show drun"
+local menu = "command -v sotoo >/dev/null && sotoo menu || exec rofi -show drun"
 
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 ```
 
-The app's arguments and working directory are passed through untouched, and
-`sotoo launch` replaces itself with the app (`exec`). The same flags also apply to Rofi's
-RUN mode.
+Rofi 2.1 changed drun to launch through GLib, and drun no longer uses `-run-command`.
+That's why sotoo shows the list itself (`rofi -dmenu`). Two drun features are lost:
+it doesn't sort by recently used (sotoo keeps no history), and it has no RUN mode.
+`sotoo launch -- <cmd>` still works as a run-command for Rofi's RUN mode or for
+scripts.
 
 ### Firefox
 
@@ -197,7 +191,7 @@ Restyle the prompt with `~/.config/sotoo/style.css` (GTK CSS; classes `.sotoo-ca
 ## How it works
 
 ```
-Rofi ──run-command──> sotoo launch ──┐
+Rofi (sotoo menu) ─────────────────┐
 Firefox extension ─> sotoo-nmhost ───┤ JSON lines over $XDG_RUNTIME_DIR/sotoo.sock (0600)
 sotoo CLI ───────────────────────────┤
                                      ▼
@@ -215,7 +209,8 @@ sotoo CLI ───────────────────────�
 | `sotoo/state.py` | enabled / paused / per-source sharing state with expiry |
 | `sotoo/prompt_gtk.py` | the prompt window |
 | `sotoo/server.py`, `client.py`, `protocol.py` | Unix-socket IPC |
-| `sotoo/launcher.py` | `sotoo launch` for Rofi |
+| `sotoo/menu.py` | `sotoo menu`: the Rofi app list |
+| `sotoo/launcher.py` | `sotoo launch -- <cmd>`, and the target name lists match |
 | `sotoo/nmhost.py` | Firefox native messaging host |
 | `sotoo/settings.py`, `settings_gtk.py` | the settings window |
 | `sotoo/screenshare.py` | screen-share detection (Hyprland events + PipeWire) |

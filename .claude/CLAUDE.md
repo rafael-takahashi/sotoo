@@ -7,7 +7,7 @@ blocker**: no gamification, scores, analytics or task management unless the user
 One daemon (`sotoo daemon`) runs a GTK4 main loop on the main thread (the prompt stays
 loaded so it opens instantly) and asyncio on a worker thread (Unix-socket IPC,
 screen-share detectors). Integrations are thin clients of the socket:
-- Rofi → `sotoo launch -- <cmd>` (`launcher.py`)
+- Rofi → `sotoo menu` (`menu.py`): its own `rofi -dmenu` app list, launched via GLib
 - Firefox extension → native host `bin/sotoo-nmhost` (`nmhost.py`)
 - settings window → `sotoo settings` (`settings_gtk.py`)
 
@@ -161,16 +161,20 @@ systemctl --user restart sotoo                # pick up daemon code changes
     in chat.
 
 ## Platform facts (verified on the user's machine)
-- **Rofi 2.0:**
-  - drun launches through `-run-command '{cmd}'`, or
-    `-run-shell-command '{terminal} -e {cmd}'` for Terminal=true apps.
-  - `%U` is stripped, and `Path=` sets the working directory.
-  - Flatpak entries pass `--` and `@@u … @@`.
+- **Rofi 2.1:**
+  - drun launches through GLib (`g_desktop_app_info_launch`) and ignores
+    `-run-command`; there's no runtime switch. That silently broke the old
+    `-run-command 'sotoo launch -- {cmd}'` hook, so `sotoo menu` lists and launches
+    the apps itself.
+  - GLib honours `Path=` and finds ghostty for `Terminal=true` (no xdg-terminal-exec
+    installed).
+  - Flatpak entries' Exec passes `--` and `@@u … @@`.
 - **Hyprland 0.57:**
   - Uses a Lua config managed by chezmoi. Edit
     `~/.local/share/chezmoi/dot_config/hypr/hyprland.lua`; the user runs
     `chezmoi apply`.
-  - SUPER+R uses `menu`, which falls back to plain Rofi when `sotoo` isn't on PATH.
+  - SUPER+R runs `sotoo menu`, falling back to plain Rofi when `sotoo` isn't on PATH
+    or exits non-zero (so Escape and cancel exit 0).
 - **Firefox 159:**
   - The extension is MV2 with blocking `webRequest`, id `sotoo@local`, min version 142
     (for `data_collection_permissions`).
