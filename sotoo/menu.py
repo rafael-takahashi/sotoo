@@ -41,7 +41,7 @@ def _rofi_label() -> str:
 
 def choose_with_rofi(rows: str, label: str, *, run=subprocess.run) -> int | None:
     result = run(
-        ["rofi", "-dmenu", "-no-custom", "-format", "i", "-p", label],
+        ["rofi", "-dmenu", "-i", "-no-custom", "-format", "i", "-p", label],
         input=rows,
         capture_output=True,
         text=True,

@@ -91,6 +91,23 @@ class RunTests(unittest.TestCase):
         self.assertEqual(argv[argv.index("-p") + 1], "APPS")
         self.assertEqual(rows, "rows\n")
 
+    # Regression: typing "sober" didn't find Sober; dmenu matches case-sensitively
+    # unless it gets -i, unlike drun.
+    def test_matching_ignores_case_like_drun(self):
+        calls = []
+
+        def fake_run(argv, **kw):
+            calls.append(argv)
+
+            class R:
+                returncode = 1
+                stdout = ""
+
+            return R()
+
+        menu.choose_with_rofi("", "APPS", run=fake_run)
+        self.assertIn("-i", calls[0])
+
     def test_rofi_escape_or_garbage_is_no_choice(self):
         for code, out in ((1, ""), (0, ""), (0, "x\n"), (0, "-1\n")):
             def fake_run(argv, code=code, out=out, **kw):
