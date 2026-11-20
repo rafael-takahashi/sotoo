@@ -12,7 +12,8 @@ set -eu
 cd "$(dirname "$0")"
 : "${AMO_JWT_ISSUER:?set AMO_JWT_ISSUER}"
 : "${AMO_JWT_SECRET:?set AMO_JWT_SECRET}"
-exec npx --yes web-ext@10.8.0 sign \
+npm ci --ignore-scripts --no-fund --no-audit
+exec node_modules/.bin/web-ext sign \
   --source-dir extension \
   --artifacts-dir web-ext-artifacts \
   --channel unlisted \

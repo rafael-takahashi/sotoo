@@ -45,7 +45,7 @@ asking twice for the same thing joins the open prompt, and anything else waits i
 
 - Arch Linux with Hyprland (layer-shell), Rofi 2.x, Firefox 142+
 - System Python 3 with GTK 4: `pacman -S python-gobject gtk4 gtk4-layer-shell`
-- Node.js only for development: extension tests, lint and signing it yourself (`npx web-ext`)
+- Node.js only for development: extension tests, lint and signing it yourself (web-ext, pinned in `firefox/package-lock.json`)
 
 There are no pip dependencies; sotoo runs on the system `python3`.
 
@@ -281,7 +281,7 @@ Normal pushes run only the suite whose files changed: `ci-python` for Python-sid
 ```sh
 python3 -m unittest discover -s tests -t .                      # Python tests
 node --test firefox/test/*.test.js                              # extension logic
-(cd firefox/extension && npx --yes web-ext@10.8.0 lint --source-dir .)
+(cd firefox && npm ci --ignore-scripts && npx --no-install web-ext lint --source-dir extension)
 
 # a throwaway daemon that doesn't touch your real one
 SOTOO_SOCKET=$XDG_RUNTIME_DIR/sotoo-dev.sock SOTOO_CONFIG=/tmp/sotoo-dev.toml bin/sotoo daemon

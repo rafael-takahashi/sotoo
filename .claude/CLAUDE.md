@@ -51,7 +51,7 @@ everything else queues, so only one prompt is on screen at a time.
 ```sh
 python3 -m unittest discover -s tests -t .
 node --test firefox/test/*.test.js            # needs file paths, not a dir
-(cd firefox/extension && npx --yes web-ext@10.8.0 lint --source-dir . --warnings-as-errors)
+(cd firefox && npm ci --ignore-scripts && npx --no-install web-ext lint --source-dir extension --warnings-as-errors)
 systemctl --user restart sotoo                # pick up daemon code changes
 ```
 

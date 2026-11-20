@@ -25,7 +25,13 @@ jobs:
       - name: Test
         run: node --test firefox/test/*.test.js
 
+      # No package needs an install script; skipping them shuts the usual malware entry point.
+      - name: Install dev tools
+        working-directory: firefox
+        run: npm ci --ignore-scripts --no-fund
+
       # Same validator AMO runs when signing; warnings fail too, so signing won't surprise us.
       - name: Lint
-        working-directory: firefox/extension
-        run: npx --yes web-ext@10.8.0 lint --source-dir . --warnings-as-errors
+        working-directory: firefox
+        run: npx --no-install web-ext lint --source-dir extension --warnings-as-errors
+
