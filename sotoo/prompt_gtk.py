@@ -15,7 +15,9 @@ import logging
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+gi.require_version("Gdk", "4.0")
+gi.require_version("Pango", "1.0")
+from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from . import paths  # noqa: E402
 from .broker import PromptRequest, PromptResult  # noqa: E402
@@ -32,7 +34,6 @@ except (ValueError, ImportError):
 WIDTH_FRACTION = 0.35
 MIN_WIDTH = 420
 
-# Nerd Font glyphs (rofi's prompt uses U+F002 search)
 ICON_INTENT = ""  # pencil
 ICON_TARGET = ""  # external link
 ICON_ERROR = ""  # warning
@@ -167,7 +168,7 @@ class PromptWindow:
         self.intention = _entry("What are you going to do?", 280)
         target = Gtk.Label(
             label=f"{ICON_TARGET}  {_SOURCE_LABEL.get(req.source, req.source + ' · ')}{req.target}",
-            ellipsize=3,  # END
+            ellipsize=Pango.EllipsizeMode.END,
             max_width_chars=28,
             valign=Gtk.Align.CENTER,
         )

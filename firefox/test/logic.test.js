@@ -1,4 +1,4 @@
-// Run: node --test firefox/test/
+// Run: node --test firefox/test/*.test.js
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
@@ -70,10 +70,8 @@ test("new-tab answer covers only the first site, only briefly", () => {
 
 test("only entering a site prompts; staying on it does not", () => {
   const sites = { site_mode: "list", distracting_sites: ["youtube.com", "reddit.com"] };
-  // already watching YouTube: YouTube's own full-page navigation / reload
   assert.ok(L.isSameSiteStay("https://www.youtube.com/watch?v=a", "youtube.com", sites));
   assert.ok(L.isSameSiteStay("https://m.youtube.com/", "youtube.com", sites));
-  // entering from elsewhere / from a new tab / from another distracting site
   assert.ok(!L.isSameSiteStay("https://github.com/", "youtube.com", sites));
   assert.ok(!L.isSameSiteStay("about:newtab", "youtube.com", sites));
   assert.ok(!L.isSameSiteStay(undefined, "youtube.com", sites));
@@ -102,7 +100,6 @@ test("all mode: every web site prompts except ignored and local ones", () => {
   assert.strictEqual(L.siteOf("localhost", cfg), null);
   assert.strictEqual(L.siteOf("127.0.0.1", cfg), null);
   assert.strictEqual(L.siteOf(L.hostnameOf("file:///home/me/notes.html"), cfg), null); // files
-  // staying within a site in all mode
   assert.ok(L.isSameSiteStay("https://news.ycombinator.com/", "ycombinator.com", cfg));
   assert.ok(!L.isSameSiteStay("https://www.google.com/search?q=x", "ycombinator.com", cfg));
 });

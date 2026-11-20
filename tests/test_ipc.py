@@ -57,7 +57,6 @@ class IpcTests(unittest.IsolatedAsyncioTestCase):
         for msg in ({"op": "nope"}, {"op": "pause", "minutes": -1}, {"op": "pause", "minutes": "x"}):
             with self.assertRaises(client.Unavailable):
                 await self.call(msg)
-        # raw garbage
         def garbage():
             s = socket.socket(socket.AF_UNIX)
             s.connect(str(self.path))
