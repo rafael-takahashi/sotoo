@@ -18,8 +18,17 @@ everything else queues, so only one prompt is on screen at a time.
 ## Rules
 
 - **Comments explain why, never what.** Write one only for context the code can't
-  carry: a user decision, a platform quirk, a non-obvious constraint. No comments that
-  restate the code or the name of what follows. No section-divider comments.
+  carry: a user decision, a constraint, a workaround, a platform quirk. If a comment
+  restates the code, delete it, or rename things until it isn't needed. Docstrings
+  state the contract, not the steps. No section-divider comments.
+- **Dependencies:**
+  - Before adding one (npm, PyPI, a GitHub Action), look up the exact name in its
+    registry. It must exist, be the intended project (source repo, maintainer) and have
+    a history. Show the user what you found.
+  - A name that doesn't exist or appeared recently may be a slopsquat. Never install
+    it to find out.
+  - Runtime stays stdlib + pacman. web-ext is pinned in `firefox/package-lock.json`;
+    install with `npm ci --ignore-scripts`.
 - **Fail open everywhere.** A daemon that's missing, hung or crashed, or a broken
   prompt UI, means the app launches or the page loads anyway.
 - **Nothing is persisted.** There is no log, no DB and no time budget; the user had
