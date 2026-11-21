@@ -112,6 +112,12 @@ class DesktopAppsTests(unittest.TestCase):
         self.assertEqual(entries[0].path, str(self.system / "applications" / "b.desktop"))
         self.assertEqual(entries[0].search, "Web Browser internet www Network beta")
 
+    def test_desktop_ids_match_what_rofis_history_records(self):
+        write_entry(self.system, "org.app.Thing.desktop", "Name=Thing\nExec=thing\n")
+        write_entry(self.system, "kde/okular.desktop", "Name=Okular\nExec=okular\n")
+        ids = {e.name: e.desktop_id for e in settings.desktop_entries([self.system])}
+        self.assertEqual(ids, {"Thing": "org.app.Thing.desktop", "Okular": "kde-okular.desktop"})
+
     def test_localized_name_is_not_used_for_matching(self):
         write_entry(self.system, "a.desktop", "Name=Files\nName[pt_BR]=Arquivos\nExec=nautilus\n")
         self.assertEqual(self.apps()["nautilus"].name, "Files")

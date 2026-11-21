@@ -26,6 +26,7 @@ class App:
     icon: str = ""
     path: str = ""
     search: str = ""  # what else drun matches on: generic name, keywords, categories, exec
+    desktop_id: str = ""
 
 
 def data_dirs() -> list[Path]:
@@ -110,7 +111,14 @@ def desktop_entries(dirs: list[Path] | None = None) -> list[App]:
             target = target_name(argv)
             if target:
                 apps.append(
-                    App(entry.get("Name") or target, target, entry.get("Icon", ""), str(path), _search_terms(entry, argv))
+                    App(
+                        entry.get("Name") or target,
+                        target,
+                        entry.get("Icon", ""),
+                        str(path),
+                        _search_terms(entry, argv),
+                        desktop_id,
+                    )
                 )
     return sorted(apps, key=lambda a: a.name.casefold())
 
