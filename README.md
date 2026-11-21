@@ -88,8 +88,11 @@ hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 ```
 
 Rofi 2.1 changed drun to launch through GLib, and drun no longer uses `-run-command`.
-That's why sotoo shows the list itself (`rofi -dmenu`). Two drun features are lost:
-it doesn't sort by recently used (sotoo keeps no history), and it has no RUN mode.
+That's why sotoo shows the list itself (`rofi -dmenu`). Like drun, the list is sorted
+by how often you launch each app. sotoo reads and updates Rofi's own history file
+(`~/.cache/rofi3.druncache`, respecting `disable-history`, `max-history-size` and
+`cache-dir`), so your existing order carries over. The one drun feature lost is the
+switch to RUN mode.
 `sotoo launch -- <cmd>` still works as a run-command for Rofi's RUN mode or for
 scripts.
 

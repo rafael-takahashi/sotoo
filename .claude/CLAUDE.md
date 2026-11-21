@@ -34,6 +34,9 @@ everything else queues, so only one prompt is on screen at a time.
 - **Nothing is persisted.** There is no log, no DB and no time budget; the user had
   them removed. Intentions live in memory until the app or page opens. Don't add
   storage back, and don't log intentions (targets at debug level only).
+  - The one exception (user decision 2026-11-21): `sotoo menu` adds 1 to an app's
+    count in Rofi's own drun history (`rofi3.druncache`) when it launches, as drun
+    did, to keep the most-used-first ordering. Never intentions.
 - TDD:
   - Write a failing test first, and check that it fails on an assertion.
   - Write the minimum code to pass, then refactor with the suite green.
